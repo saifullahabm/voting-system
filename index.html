@@ -372,12 +372,33 @@ var gsLim={m:10,f:10,h:10},gsTm=null,GH=[];
 /* ===== সার্চ: একাধিক নং (কমা দিয়ে) + পুরুষ/মহিলা বাছাই + বাছাই করা ভোটারদের ট্রে + সবার স্লিপ ===== */
 var GSG='',GST=[],GSM=[],GSL={},GSK={};
 function gsG(v){GSG=v;gsLim={m:10,f:10,h:10};gsUp();}
-function gsGen(){return '<div class="gsg" style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 2px 4px;font-size:14px">'+[['m','পুরুষ'],['f','মহিলা'],['','পুরুষ ও মহিলা']].map(function(o){return '<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="radio" name="gsg" style="width:auto" value="'+o[0]+'"'+(GSG==o[0]?' checked':'')+' onchange="gsG(this.value)"> '+o[1]+'</label>'}).join('')+'</div>';}
-function gsPools(){var p=[];if(GSG!='f')p.push(['পুরুষ',D.voters,'voters']);if(GSG!='m')p.push(['মহিলা',D.fvoters||[],'fvoters']);return p;}
+var gsDet=false,gsMd='',GSU=[];
+var GFs='',GFv='',GFm='',GFd='';
+(function(){var st=document.createElement('style');st.textContent='table.gst{counter-reset:gsr}table.gst td.gsi{counter-increment:gsr}table.gst td.gsi::before{content:counter(gsr,bengali)}table.gst tr.gsv td:first-child{box-shadow:inset 4px 0 0 var(--am)}#gq#gq{background:#fff1a8!important;color:#1a1400!important;border:3px solid #e08a00!important;box-shadow:0 0 0 4px rgba(245,158,11,.30),0 3px 10px rgba(224,138,0,.35)!important;caret-color:#b45309!important}#gq#gq::placeholder{color:#7a5a00!important;opacity:1}#gq#gq:focus{background:#ffe770!important;outline:none!important;box-shadow:0 0 0 5px rgba(245,158,11,.50),0 3px 12px rgba(224,138,0,.45)!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #gq#gq{background:#5c4600!important;color:#fff7d1!important;border-color:#fbbf24!important}:root:not([data-theme="light"]) #gq#gq::placeholder{color:#f3d98a!important}:root:not([data-theme="light"]) #gq#gq:focus{background:#715700!important}}';document.head.appendChild(st);})();
+function gsF(x){if(GFs&&x.status!=GFs)return false;if(GFv&&wg(x.ward)!=GFv)return false;if(GFm&&(GFm=='y')!=!!x.mobile)return false;if(GFd&&(GFd=='d')!=!!x.dead)return false;return true;}
+function gsFS(k,v){if(k=='s')GFs=v;else if(k=='v')GFv=v;else if(k=='m')GFm=v;else GFd=v;gsLim={m:10,f:10,h:10};gsUp();}
+function gsFilt(){var vc={},sel=S.voters.f.filter(function(f){return f[2]=='select'})[0],tot=0;
+ D.voters.concat(D.fvoters||[]).forEach(function(x){vc[wg(x.ward)]=(vc[wg(x.ward)]||0)+1;tot++});
+ return '<div class="row gsf" style="margin:4px 0">'
+  +'<select onchange="gsFS(\'s\',this.value)"><option value="">সব '+sel[1]+'</option>'+sel[3].map(function(o){return '<option'+(GFs==o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'
+  +'<select onchange="gsFS(\'v\',this.value)"><option value="">সব গ্রাম/এলাকা ('+bn(tot)+')</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(GFv==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>'
+  +'<select onchange="gsFS(\'m\',this.value)"><option value="">মোবাইল: সব</option><option value="y"'+(GFm=='y'?' selected':'')+'>মোবাইল আছে</option><option value="n"'+(GFm=='n'?' selected':'')+'>মোবাইল নেই</option></select>'
+  +'<select onchange="gsFS(\'d\',this.value)"><option value="">জীবিত + মৃত</option><option value="l"'+(GFd=='l'?' selected':'')+'>শুধু জীবিত</option><option value="d"'+(GFd=='d'?' selected':'')+'>শুধু মৃত</option></select>'
+  +'<button id="gsdt" class="btn s" onclick="gsDT()">'+(gsDet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন')+'</button></div>';}
+function gsDT(){gsDet=!gsDet;var b=document.getElementById('gsdt');if(b)b.textContent=gsDet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন';gsUp();}
+function gsGen(){return '<div class="gsg" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:6px 2px 4px;font-size:14px">'+[['m','পুরুষ'],['f','মহিলা'],['','পুরুষ ও মহিলা']].map(function(o){return '<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="radio" name="gsg" style="width:auto" value="'+o[0]+'"'+(GSG==o[0]?' checked':'')+' onchange="gsG(this.value)"> '+o[1]+'</label>'}).join('')+'</div>'+gsFilt();}
+function gsPools(){var p=[];if(GSG!='f')p.push(['পুরুষ',D.voters.filter(gsF),'voters']);if(GSG!='m')p.push(['মহিলা',(D.fvoters||[]).filter(gsF),'fvoters']);return p;}
 function gsNS(x){return GST.indexOf(x.id)<0}
 function gsTok(){var s=lt(q||'');if(!/[,\u060c\uff0c\n]/.test(s))return null;var t=s.split(/[,\u060c\uff0c\n]+/).map(function(x){return x.replace(/[\s\-]/g,'')}).filter(Boolean);return(t.length>0&&t.every(function(x){return /^[0-9]+$/.test(x)}))?t:null;}
 function gsTH(x,t){var sl=lt(x.sl==null?'':x.sl).trim().replace(/^0+/,'');if(sl&&sl==t.replace(/^0+/,''))return true;return t.length>=4?numHit(x,t):false;}
-function gsCk(x,k){return '<div style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" title="বাছাই করুন" data-id="'+esc(x.id)+'" onchange="gsAdd(this.getAttribute(\'data-id\'))" style="width:24px;height:24px;flex:none;margin:18px 0 0;accent-color:var(--ac)"><div style="flex:1;min-width:0">'+gsV(x,k)+'</div></div>';}
+function gsBtn(x,md){var lb=md=='one'?'✔ এক ক্লিকে বাছাই':md=='verify'?'✔ যাচাই করে বাছাই':'✔ বাছাই';return '<button class="btn" style="min-height:44px;white-space:nowrap" data-id="'+esc(x.id)+'" onclick="gsAdd(this.getAttribute(\'data-id\'))">'+lb+'</button>';}
+function gsRow(x,k,md){var f=nf(x,'পিতা'),mo=nf(x,'মাতা'),d=nf(x,'জন্ম'),hs=nf(x,'বাড়ী/পাড়া'),gen=k=='voters'?'পুরুষ':'মহিলা',mb=String(x.mobile||'').trim(),
+ mc=mb?'<a href="tel:'+esc(mb.replace(/[^0-9+]/g,''))+'" style="color:inherit;font-weight:700">'+H(mb)+'</a>':'',
+ ex=(md=='verify'&&(mo||d))?'<div class="meta">'+(mo?'মাতা: '+H(mo):'')+(mo&&d?' · ':'')+(d?'জন্ম: '+H(d):'')+'</div>':'';
+ return '<tr class="'+(x.dead?'dd0':'')+(md=='verify'?' gsv':'')+'"><td class="n gsi"></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr"><span class="nm">'+H(x.title)+'</span> '+(x.dead?'<span class="tag dd">মৃত</span> ':'')+'<span class="tag">'+gen+'</span>'+ex+'</td><td class="wr">'+H(f)+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+gsChk(x)+'</td></tr>';}
+function gsWrap(h){if(gsDet||!h)return h;return '<div class="twrap"><table class="rt dtb vt gst"><tr><th>ক্রঃ নং</th><th>ভোটার ক্রমিক নং</th><th>নাম</th><th>পিতার নাম</th><th>বাড়ির নাম</th><th>ভোটার নং</th><th>মোবাইল নং</th><th>গ্রাম</th><th class="ck">বাছাই<br><input type="checkbox" class="ldk" style="width:22px;height:22px" title="সবাইকে বাছাই করুন" onchange="gsAddAll()"></th></tr>'+h+'</table></div>';}
+function gsCk(x,k,md){md=md==null?gsMd:md;if(!gsDet)return gsRow(x,k,md);
+ return '<div style="display:flex;gap:8px;align-items:flex-start;'+(md=='verify'?'border-left:4px solid var(--am);padding-left:4px;':'')+'"><div style="flex:none;margin-top:12px">'+gsBtn(x,md)+'</div><div style="flex:1;min-width:0">'+gsV(x,k)+'</div></div>';}
 function gsAdd(id){if(GST.indexOf(id)<0){GST.push(id);var x=findV(id),lab='',tk=gsTok()||(gsNum()?[gsNum()]:[]);if(x)tk.some(function(t){if(gsTH(x,t)){lab=t;return true}});GSL[id]=lab||(x&&x.sl!=null?String(x.sl):'');GSK[id]=x?tk.filter(function(t){return gsTH(x,t)}):[];}gsUp();}
 function gsAddAll(){GSM.slice().forEach(function(id){gsAdd(id)});}
 function gsDel(id){GST=GST.filter(function(x){return x!=id});gsUp();}
@@ -451,26 +472,30 @@ function smsCopy(){var t=document.getElementById('sms_t');if(!t)return;var ok=fu
  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(ok,function(){t.select();try{document.execCommand('copy');ok();}catch(e){}});}
  else{t.select();try{document.execCommand('copy');ok();}catch(e){}}}
 function smsShare(){var t=document.getElementById('sms_t');if(navigator.share&&t)navigator.share({text:t.value}).catch(function(){});}
+function gsAddUniq(){GSU.slice().forEach(function(id){gsAdd(id)});}
 function gsMulti(tk){
  tk=tk.filter(function(t,i){return tk.indexOf(t)==i});
- var dn=gsDone();tk=tk.filter(function(t){return !dn[t]});GSM=[];
+ var dn=gsDone();tk=tk.filter(function(t){return !dn[t]});GSM=[];GSU=[];
  if(!tk.length)return '<div class="meta" style="margin:0 2px 6px">এই নম্বরগুলোর ভোটার বাছাই করা হয়েছে। নতুন নম্বর কমা দিয়ে লিখুন।</div>';
- var pools=gsPools(),seen={},ids=[],miss=[],h='';
+ var pools=gsPools(),seen={},ids=[],rows=[],miss=[],h='',nU=0,nA=0;
  tk.forEach(function(t){var r=[],all=0;
   pools.forEach(function(p){p[1].forEach(function(x){if(gsTH(x,t)){all++;if(gsNS(x))r.push({x:x,k:p[2]})}})});
-  if(!all){miss.push(t);h+='<h2>'+esc(t)+' — <span style="color:var(--rd)">পাওয়া যায়নি</span></h2>';return;}
-  if(!r.length){h+='<h2>'+esc(t)+' — <span style="color:var(--ac)">বাছাই করা হয়েছে ✓</span></h2>';return;}
-  h+='<h2>'+esc(t)+' ('+bn(r.length)+' জন)</h2>'+r.map(function(m){if(!seen[m.x.id]){seen[m.x.id]=1;ids.push(m.x.id)}return gsCk(m.x,m.k)}).join('');});
+  if(!all){miss.push(t);return;}
+  if(!r.length)return;
+  var one=all==1,md=one?'one':'verify';
+  if(one){nU++;if(GSU.indexOf(r[0].x.id)<0)GSU.push(r[0].x.id);}else nA++;
+  r.forEach(function(m){if(!seen[m.x.id]){seen[m.x.id]=1;ids.push(m.x.id);rows.push(gsCk(m.x,m.k,md))}});});
  GSM=ids;
- return '<div class="meta" style="margin:0 2px 6px">খোঁজা নম্বর <b>'+bn(tk.length)+'</b> · তালিকায় <b>'+bn(ids.length)+'</b> জন'+(miss.length?' · <span style="color:var(--rd)">পাওয়া যায়নি ('+bn(miss.length)+'): '+esc(miss.join(', '))+'</span>':'')+'</div>'
-  +(ids.length>1?'<button class="btn s" style="width:100%;margin:2px 0 8px" onclick="gsAddAll()">সবাইকে বাছাইয়ে যোগ করুন ('+bn(ids.length)+' জন)</button>':'')+h;}
-function gsBox(){return '<div class="gsw"><input id="gq" type="text" autocomplete="off" placeholder="🔍 খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ ০১/০৩/১৯৭৭ / একাধিক নং কমা দিয়ে)" value="'+esc(q)+'" oninput="gsIn(this.value)"></div>'+gsGen()+'<div id="gst">'+gsTray()+'</div><div id="gres">'+gsHtml()+'</div>';}
+ return (miss.length?'<div class="meta" style="margin:0 2px 6px;color:var(--rd)">পাওয়া যায়নি ('+bn(miss.length)+'): '+esc(miss.join(', '))+'</div>':'')+gsAllBar(ids.length)+gsWrap(rows.join(''));}
+function gsAllBar(n){return n?'<button class="btn" style="width:100%;margin:2px 0 8px;min-height:44px" onclick="gsAddAll()">☑ সবাইকে এক ক্লিকে বাছাই করুন ('+bn(n)+' জন)</button>':'';}
+function gsChk(x){return '<input type="checkbox" class="ldk" style="width:22px;height:22px" title="বাছাই করুন" data-id="'+esc(x.id)+'" onchange="gsAdd(this.getAttribute(\'data-id\'))">';}
+function gsBox(){var r=gsHtml();return '<div class="gsw"><input id="gq" type="text" autocomplete="off" placeholder="🔍 খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ ০১/০৩/১৯৭৭ / একাধিক নং কমা দিয়ে)" value="'+esc(q)+'" oninput="gsIn(this.value)"></div>'+gsGen()+'<div id="gsh">'+gsHouseSug()+'</div><div id="gst">'+gsTray()+'</div><div id="gres">'+r+'</div>';}
 function gsIn(v){q=v;gsLim={m:10,f:10,h:10};clearTimeout(gsTm);gsTm=setTimeout(gsUp,200);}
 function gsDock(){var g=document.querySelector('#app > .grid'),on=!!(tab=='home'&&g&&(q||'').trim());
  document.querySelectorAll('.grid.gdk').forEach(function(e){if(e!==g||!on){e.classList.remove('gdk');e.style.bottom=''}});
  document.body.classList.toggle('gdkb',on);
  if(on){g.classList.add('gdk');var sb=document.getElementById('slbar');g.style.bottom=(sb&&sb.style.display=='flex')?sb.offsetHeight+'px':'0px';}}
-function gsUp(){var e=document.getElementById('gres');if(e)e.innerHTML=gsHtml();var t=document.getElementById('gst');if(t)t.innerHTML=gsTray();gsDock();}
+function gsUp(){var e=document.getElementById('gres');if(e)e.innerHTML=gsHtml();var sg=document.getElementById('gsh');if(sg)sg.innerHTML=gsHouseSug();var t=document.getElementById('gst');if(t)t.innerHTML=gsTray();gsDock();}
 function gsMore(k){gsLim[k]+=20;gsUp();}
 function gsNum(){var n=lt(q||'').replace(/[\s\-]/g,'');return /^[0-9]+$/.test(n)?n:'';}
 function gsVM(x){var qq=q.trim().toLowerCase();if(!qq)return false;if(dobHit(x))return true;var gn=gsNum();
@@ -489,24 +514,40 @@ function gsH(g,i){return '<div class="card item"><div><h3>'+H(g.name)+'</h3><div
 function gsSec(t,a,k,fn){
  var h='<h2>'+t+' ('+bn(a.length)+')</h2>';
  if(!a.length)return h+'<div class="empty" style="padding:10px">কিছু পাওয়া যায়নি</div>';
- h+=a.slice(0,gsLim[k]).map(fn).join('');
+ h+=(k=='h'?a.slice(0,gsLim[k]).map(fn).join(''):gsWrap(a.slice(0,gsLim[k]).map(fn).join('')));
  if(a.length>gsLim[k])h+='<button class="btn s" style="width:100%;margin:2px 0 8px" onclick="gsMore(\''+k+'\')">আরও দেখান ('+bn(a.length-gsLim[k])+' টি বাকি)</button>';
  return h;}
 function gsHtml(){
  var qq=q.trim();if(!qq)return '';
  var tk=gsTok();if(tk)return gsMulti(tk);
- var m=GSG=='f'?[]:D.voters.filter(gsVM).filter(gsNS),f=GSG=='m'?[]:(D.fvoters||[]).filter(gsVM).filter(gsNS),ql=qq.toLowerCase(),sq=sn(qq);
+ var mA=GSG=='f'?[]:D.voters.filter(gsF).filter(gsVM),fA=GSG=='m'?[]:(D.fvoters||[]).filter(gsF).filter(gsVM),m=mA.filter(gsNS),f=fA.filter(gsNS),ql=qq.toLowerCase(),sq=sn(qq),bnr='';
+ gsMd='';
+ GSM=m.concat(f).map(function(x){return x.id});bnr=gsAllBar(GSM.length>1?GSM.length:0);
+ if(gsNum()&&(m.length+f.length)){var al=mA.length+fA.length;gsMd=al==1?'one':'verify';}
  GH=gsNum()?[]:rpGroups().filter(function(g){var t=g.name+' '+g.vil;return t.toLowerCase().indexOf(ql)>-1||sn(t).indexOf(sq)>-1;});
- return gsSec('পুরুষ ভোটার',m,'m',function(x){return gsCk(x,'voters')})
+ return bnr+gsSec('পুরুষ ভোটার',m,'m',function(x){return gsCk(x,'voters')})
   +gsSec('মহিলা ভোটার',f,'f',function(x){return gsCk(x,'fvoters')})
   +gsSec('বাড়ির তথ্য',GH,'h',gsH)
   +'<div class="meta" style="margin:8px 2px 10px;padding:8px 10px;border:1px solid var(--br);border-radius:10px;background:var(--card)">ফলাফল: পুরুষ ভোটার <b>'+bn(m.length)+'</b> · মহিলা ভোটার <b>'+bn(f.length)+'</b> · বাড়ি <b>'+bn(GH.length)+'</b></div>';}
 function gsOpen(k,id){var x=findV(id);go(k);q=x?(lt(x.vno||'')||x.title||''):'';draw();}
+/* ===== বাড়ির নাম সাজেশন: লিখলেই মিল থাকা বাড়িগুলো দেখাবে, ক্লিক করলে ওই বাড়ির সব ভোটার স্লিপের জন্য বাছাই হবে ===== */
+function gsHArr(g){return (GSG=='f'?[]:g.m).concat(GSG=='m'?[]:g.f).filter(function(x){return !x.dead});}
+function gsHouseSug(){if(!(q||'').trim()||gsTok()||gsNum()||!GH||!GH.length)return '';
+ var h='<div class="card" style="margin:6px 0"><div class="meta" style="margin-bottom:6px"><b>🏠 বাড়ির নাম সাজেশন ('+bn(GH.length)+' টি)</b> — বাড়িতে ক্লিক করলে ওই বাড়ির সব ভোটার স্লিপের জন্য বাছাই হবে। আবার ক্লিক করলে বাদ যাবে।</div><div style="display:flex;gap:6px;flex-wrap:wrap">';
+ GH.slice(0,30).forEach(function(g,i){var a=gsHArr(g);if(!a.length)return;var n=a.filter(function(x){return GST.indexOf(x.id)>-1}).length,all=n==a.length;
+  h+='<button class="btn'+(all?'':' s')+'" style="text-align:left;line-height:1.35" onclick="gsHT('+i+')">'+(all?'✓ ':(n?'◐ ':''))+H(g.name)+'<br><span style="font-size:12px;font-weight:400">'+H(g.vil)+' · '+bn(a.length)+' জন'+(n&&!all?' ('+bn(n)+' জন বাছাই)':'')+'</span></button>';});
+ if(GH.length>30)h+='<div class="meta" style="align-self:center">আরও '+bn(GH.length-30)+' টি বাড়ি আছে — নাম আরও লিখে খুঁজুন</div>';
+ return h+'</div></div>';}
+function gsHT(i){var g=GH[i];if(!g)return;var a=gsHArr(g),ids={};a.forEach(function(x){ids[x.id]=1});
+ var all=a.length&&a.every(function(x){return GST.indexOf(x.id)>-1});
+ if(all){GST=GST.filter(function(id){return !ids[id]});}
+ else{a.forEach(function(x){if(GST.indexOf(x.id)<0){GST.push(x.id);GSL[x.id]=x.sl!=null?String(x.sl):'';GSK[x.id]=[];}});}
+ gsUp();}
 function gsOpenH(i){var g=GH[i];if(!g)return;go('report');q=g.name;rpOpen=g.key;draw();}
 /* ===== হেডার তথ্য ও নির্বাচনী মেসেজ স্ক্রলবার ===== */
-var CFG0={wm:'',slg:'{union} নির্বাচনে {cand}কে ভোট দিয়ে জয়যুক্ত করুন।',cand:'হাজী মোঃ মহি উদ্দিন',mark:'(অপেক্ষমান)',union:'১ নং চরমটুয়া ইউনিয়ন পরিষদ',
+var CFG0={centers:{'1':'পশ্চিম লক্ষ্মীপুর সরকারি প্রাথমিক বিদ্যালয়'},wm:'',slg:'{union} নির্বাচনে {cand}কে ভোট দিয়ে জয়যুক্ত করুন।',cand:'হাজী মোঃ মহি উদ্দিন',mark:'(অপেক্ষমান)',union:'১ নং চরমটুয়া ইউনিয়ন পরিষদ',
  msgs:['১ নং চরমটুয়া ইউনিয়ন পরিষদ নির্বাচন — চেয়ারম্যান প্রার্থী হাজী মোঃ মহি উদ্দিন','ভোটার তালিকায় আপনার নাম ও ভোটার নং যাচাই করে নিন','ভোটের দিন সকাল সকাল ভোটকেন্দ্রে যান — আপনার ভোট আপনার অধিকার','পরিবারের সবাইকে, বিশেষ করে মহিলা ও বয়স্ক ভোটারদের ভোটকেন্দ্রে যেতে সহায়তা করুন','শান্তিপূর্ণ ও সুন্দর নির্বাচনে সবাই সহযোগিতা করুন']};
-function cfg(){var c=D.cfg;c=(c&&!Array.isArray(c))?c:{};return{cand:c.cand||CFG0.cand,mark:c.mark||CFG0.mark,union:c.union||CFG0.union,msgs:(Array.isArray(c.msgs)&&c.msgs.length)?c.msgs:CFG0.msgs,slg:c.slg||CFG0.slg,wm:(c.wm==null?CFG0.wm:c.wm),wmimg:c.wmimg||'',wmOn:(c.wmOn!==false),photo:c.photo||'',symbol:c.symbol||'',centers:(c.centers&&typeof c.centers=='object')?c.centers:{}};}
+function cfg(){var c=D.cfg;c=(c&&!Array.isArray(c))?c:{};return{cand:c.cand||CFG0.cand,mark:c.mark||CFG0.mark,union:c.union||CFG0.union,msgs:(Array.isArray(c.msgs)&&c.msgs.length)?c.msgs:CFG0.msgs,slg:c.slg||CFG0.slg,wm:(c.wm==null?CFG0.wm:c.wm),wmimg:c.wmimg||'',wmOn:(c.wmOn!==false),photo:c.photo||'',symbol:c.symbol||'',centers:Object.assign({},CFG0.centers,(c.centers&&typeof c.centers=='object')?c.centers:{})};}
 function slgT(){var c=cfg();return c.slg.replace(/\{union\}/g,function(){return c.union}).replace(/\{cand\}/g,function(){return c.cand}).replace(/\{mark\}/g,function(){return c.mark});}
 function slg(){return '';}
 function bnD(t){return String(t==null?'':t).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'.charAt(d)});}
