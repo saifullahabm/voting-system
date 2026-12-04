@@ -132,7 +132,7 @@ mark.hl .vr{color:#b00000!important}
  #prv .slpg .slp{height:90mm;max-width:none!important;margin:0!important;border-bottom:1.5px dotted #000!important}#prv .slpg .slp:last-child{border-bottom:0!important}
  .slp-x,.pgl{display:none!important}
  #prv .brk .hs{page-break-after:always}#prv .brk .hs:last-child{page-break-after:auto}
- @page{size:A4 portrait;margin:12mm}
+ @page{size:A4 portrait;margin:12mm;@top-center{content:"পাতা নং " counter(page) " / " counter(pages);font-size:10.5pt;font-weight:700;color:#000;font-family:"BnDigit","Hind Siliguri","Noto Sans Bengali","Kalpurush",sans-serif}}
 }
 .vcr{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.vcr .btn{padding:5px 10px;font-size:14px}.vcd{padding:10px 12px}
 .slpg{width:704px;max-width:none;margin:0 auto 16px;border:1px solid #9aa7d6;background:#fff;color:#000;border-radius:6px;box-shadow:0 2px 8px rgba(18,55,184,.18)}
@@ -454,11 +454,15 @@ function ppTbl(rows,done,cp){if(!rows.length)return '<div class="sub" style="pad
  +rows.map(function(r){var x=r.x;return '<tr>'+ppRowHtml(x,(PPT[x.id]?'checked ':'')+'onchange="ppTog(this.getAttribute(\'data-id\'),this.checked)"',!cp,A)+(cp?'':'<td>'+esc(dvil(x))+'</td><td>'
   +(done?'<b style="color:#15803d">✅ প্রিন্টিং কমপ্লিট</b><div class="meta">'+ppD(r.p.done)+(r.p.n>1?' · '+bn(r.p.n)+' বার':'')+'</div>':'<b style="color:#b45309">⏳ অপেক্ষমান</b>')+'</td>')+'</tr>';}).join('')+'</table></div>';}
 function ppBar(rows,done){var n=rows.filter(function(r){return PPT[r.x.id]}).length;if(!rows.length)return '';
- return '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center"><span class="meta">সিলেক্ট: <b>'+bn(n)+'</b> জন</span>'
- +(done?'<button class="btn s" onclick="ppBulk(true,\'back\')">↩ অপেক্ষমানে ফেরত</button>':'<button class="btn s" onclick="ppBulk(false,\'done\')">✔ সিলেক্টেডদের কমপ্লিট</button><button class="btn" onclick="ppNamePrint(0)">🖨 নামের তালিকা প্রিন্ট (সব)</button>'+(n?'<button class="btn" onclick="ppNamePrint(1)">🖨 সিলেক্টেডদের নামের তালিকা ('+bn(n)+')</button>':''))+'<button class="btn s" onclick="ppBulk('+(done?'true':'false')+',\'rm\')">✕ সিলেক্টেডদের সরান</button></div>';}
+ var h='<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center"><span class="meta">সিলেক্ট: <b>'+bn(n)+'</b> জন</span>';
+ if(done){h+='<button class="btn s" onclick="ppBulk(true,\'back\')">↩ অপেক্ষমানে ফেরত</button><button class="btn s" onclick="ppBulk(true,\'rm\')">✕ সিলেক্টেডদের সরান</button>'
+  +'<button class="btn" onclick="ppReSlips(0)">🖨 সব কমপ্লিটের স্লিপ আবার প্রিন্ট</button>'+(n?'<button class="btn" onclick="ppReSlips(1)">🖨 সিলেক্টেডদের স্লিপ আবার প্রিন্ট ('+bn(n)+')</button>':'')
+  +'<button class="btn s" onclick="ppNamePrint(0,true)">🖨 নামের তালিকা (সব কমপ্লিট)</button>'+(n?'<button class="btn s" onclick="ppNamePrint(1,true)">🖨 নামের তালিকা (সিলেক্টেড)</button>':'');}
+ else{h+='<button class="btn s" onclick="ppBulk(false,\'done\')">✔ সিলেক্টেডদের কমপ্লিট</button><button class="btn s" onclick="ppBulk(false,\'rm\')">✕ সিলেক্টেডদের সরান</button><button class="btn" onclick="ppNamePrint(0)">🖨 নামের তালিকা প্রিন্ট (সব)</button>'+(n?'<button class="btn" onclick="ppNamePrint(1)">🖨 সিলেক্টেডদের নামের তালিকা ('+bn(n)+')</button>':'');}
+ return h+'</div>';}
 function ppRanges(a){a=a.slice().sort(function(x,y){return x-y});var o=[],i=0;while(i<a.length){var j=i;while(j+1<a.length&&a[j+1]==a[j]+1)j++;o.push(j>i?bn(a[i])+'–'+bn(a[j]):bn(a[i]));i=j+1;}return o.join(', ');}
-function ppNamePrint(sel){var rows=ppRows(false).filter(function(r){return !sel||PPT[r.x.id]});
- if(!rows.length){alert(sel?'আগে অপেক্ষমান তালিকা থেকে ভোটার সিলেক্ট করুন':'অপেক্ষমান কোনো ভোটার নেই');return;}
+function ppNamePrint(sel,done,ov,lbl){var rows=ov||ppRows(!!done).filter(function(r){return !sel||PPT[r.x.id]});
+ if(!rows.length){alert(ov?'কোনো ভোটার পাওয়া যায়নি':(sel?'আগে তালিকা থেকে ভোটার সিলেক্ট করুন':(done?'কোনো কমপ্লিট ভোটার নেই':'অপেক্ষমান কোনো ভোটার নেই')));return;}
  var A=ppAll(),H={},keys=[];
  rows.forEach(function(r){var g=A.idn[r.x.id];if(!g)return;if(!H[g.k]){H[g.k]={g:g,l:[]};keys.push(g.k);}H[g.k].l.push(r.x);});
  keys.sort(function(a,b){var ga=H[a].g,gb=H[b].g;return ga.v.localeCompare(gb.v,'bn')||ga.no-gb.no});
@@ -469,7 +473,33 @@ function ppNamePrint(sel){var rows=ppRows(false).filter(function(r){return !sel|
  if(cv!==null)h+='</div>';
  var v=document.getElementById('prv');if(!v){v=document.createElement('div');v.id='prv';document.body.appendChild(v);}
  v.innerHTML='<div class="tb"><button class="btn" onclick="window.print()">🖨 প্রিন্ট / PDF সেভ</button><button class="btn s" onclick="prClose()">✕ বন্ধ</button></div><div class="pg" id="prpg"><style>.nlg{column-count:2;column-gap:14px}.nlh{break-inside:avoid;border:1px solid #000;margin:0 0 8px;color:#000;background:#fff}.nlt{padding:4px 6px;border-bottom:1px solid #000;font-size:13px;background:#eee}.nlt span{font-weight:400}.nlh table{width:100%;border-collapse:collapse;font-size:12px}.nlh td{border-bottom:1px solid #bbb;padding:2px 5px;color:#000}.nlh td.n{width:34px;text-align:center;font-weight:700}.nlh td.bx{width:20px;border-left:1px solid #bbb}.nlv{margin:10px 0 6px;font-size:16px;color:#000;border-bottom:2px solid #000}@media print{.nlh{background:#fff}.nlt{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>'
-  +'<h2 style="margin:0 0 4px;color:#000">প্রিন্ট প্ল্যান — বাড়ি অনুযায়ী নামের তালিকা</h2><div style="font-size:13px;margin-bottom:8px;color:#000">'+new Date().toLocaleDateString('bn-BD')+' · মোট '+bn(rows.length)+' জন · '+bn(nh)+'টি বাড়ি'+(sel?' (সিলেক্টেড)':' (সব অপেক্ষমান)')+'</div>'+h+'</div>';
+  +'<h2 style="margin:0 0 4px;color:#000">প্রিন্ট প্ল্যান — বাড়ি অনুযায়ী নামের তালিকা'+(done||lbl?' (পুনরায় প্রিন্ট)':'')+'</h2><div style="font-size:13px;margin-bottom:8px;color:#000">'+new Date().toLocaleDateString('bn-BD')+' · মোট '+bn(rows.length)+' জন · '+bn(nh)+'টি বাড়ি'+(lbl?' ('+lbl+')':(sel?(done?' (সিলেক্টেড কমপ্লিট)':' (সিলেক্টেড)'):(done?' (সব কমপ্লিট)':' (সব অপেক্ষমান)')))+'</div>'+h+'</div>';
+ v.style.display='block';v.scrollTop=0;document.body.style.overflow='hidden';}
+var PPRV='',PPRN='';
+function ppParseNos(t){var o={};String(lt(t||'')).split(/[,\s،]+/).forEach(function(p){var m=/^(\d+)\s*[-–—~]\s*(\d+)$/.exec(p);if(m){var a=+m[1],b=+m[2];if(a>b){var x=a;a=b;b=x;}for(var i=a;i<=b&&i-a<2000;i++)o[i]=1;}else if(/^\d+$/.test(p))o[+p]=1;});return o;}
+function ppReSlips(sel){var ids=ppRows(true).filter(function(r){return !sel||PPT[r.x.id]}).map(function(r){return r.x.id});
+ if(!ids.length){alert(sel?'আগে কমপ্লিট তালিকা থেকে ভোটার সিলেক্ট করুন':'কোনো কমপ্লিট ভোটার নেই');return;}
+ PPRUN=[];SLQ=ids.slice();slipView();}
+function ppHouseDoneRows(){var v=PPRV||'',nos=ppParseNos(PPRN);if(!v){alert('আগে গ্রাম বাছুন');return null;}if(!Object.keys(nos).length){alert('বাড়ি নং লিখুন (যেমন ৫ অথবা ২-৪ অথবা ১,৩,৭-৯)');return null;}
+ var A=ppAll(),r=[];(A.vm[v]||[]).forEach(function(g){if(!nos[g.no])return;g.list.forEach(function(x){var p=ppFind(x.id);if(p&&p.done)r.push({p:p,x:x,m:ppMale(x)});});});
+ r.sort(function(a,b){return a.m!=b.m?(a.m?-1:1):ppSl(a.x)-ppSl(b.x)});if(!r.length){alert('এই বাড়িগুলোর কোনো কমপ্লিট ভোটার পাওয়া যায়নি');return null;}return r;}
+function ppReHouse(kind){var r=ppHouseDoneRows();if(!r)return;if(kind=='slip'){PPRUN=[];SLQ=r.map(function(y){return y.x.id});slipView();}else ppNamePrint(0,true,r,'বাড়ি নং '+PPRN+' — '+PPRV);}
+function ppReBox(){var A=ppAll(),vo=Object.keys(A.vm).filter(function(v){return A.vm[v].some(function(g){return g.list.some(function(x){var p=ppFind(x.id);return p&&p.done})})}).sort(function(a,b){return a.localeCompare(b,'bn')});
+ if(!vo.length)return '';if(!PPRV||vo.indexOf(PPRV)<0)PPRV=vo[0];
+ return '<div style="margin-top:8px;padding:8px 10px;border:1px dashed var(--br);border-radius:12px"><b>🔁 বাড়ি নং দিয়ে আবার প্রিন্ট</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select onchange="PPRV=this.value">'+vo.map(function(v){return '<option value="'+esc(v)+'"'+(v==PPRV?' selected':'')+'>'+esc(v)+'</option>'}).join('')+'</select>'
+  +'<input type="text" value="'+esc(PPRN)+'" oninput="PPRN=this.value" placeholder="বাড়ি নং (৫ বা ২-৪ বা ১,৩,৭-৯)" style="flex:1;min-width:150px"><button class="btn" onclick="ppReHouse(\'slip\')">🖨 স্লিপ</button><button class="btn s" onclick="ppReHouse(\'list\')">🖨 নামের তালিকা</button></div></div>';}
+function ppVPrint(mode){var A=ppAll(),hs=[],lbl='';
+ if(mode=='sel'){var seen={};Object.keys(PPS).forEach(function(id){var g=A.idn[id];if(g&&!seen[g.k]){seen[g.k]=1;hs.push(g);}});lbl='সিলেক্টেড বাড়ি';if(!hs.length){alert('আগে ভোটার বা বাড়ি সিলেক্ট করুন');return;}}
+ else{if(!PPV){alert('আগে উপরের তালিকা থেকে গ্রাম বাছুন');return;}hs=(A.vm[PPV]||[]).filter(function(g){return !PPRG||(g.no>=PPRG.a&&g.no<=PPRG.b)});lbl=PPRG?'বাড়ি নং '+PPRG.a+'–'+PPRG.b:'সব বাড়ি';if(!hs.length){alert('এই রেঞ্জে কোনো বাড়ি নেই');return;}}
+ hs.sort(function(a,b){return a.v.localeCompare(b.v,'bn')||a.no-b.no});
+ var h='',cv=null,tv=0;
+ hs.forEach(function(g){tv+=g.list.length;if(g.v!==cv){if(cv!==null)h+='</div>';cv=g.v;h+='<h3 class="nlv">গ্রাম: '+esc(cv)+'</h3><div class="nlg">';}
+  h+='<div class="nlh"><div class="nlt"><b>বাড়ি নং '+bn(g.no)+'</b> — '+esc(g.label)+' <span>('+bn(g.list.length)+' জন)</span></div><table><tr class="nlth"><td class="n">ক্রমিক নং</td><td>নাম</td><td class="vn2">ভোটার নং</td></tr>'
+   +g.list.map(function(x){return '<tr><td class="n">'+esc(x.sl||'')+'</td><td>'+esc(x.title)+'</td><td class="vn2">'+vnF(x.vno||'')+'</td></tr>';}).join('')+'</table></div>';});
+ if(cv!==null)h+='</div>';
+ var v=document.getElementById('prv');if(!v){v=document.createElement('div');v.id='prv';document.body.appendChild(v);}
+ v.innerHTML='<div class="tb"><button class="btn" onclick="window.print()">🖨 প্রিন্ট / PDF সেভ</button><button class="btn s" onclick="prClose()">✕ বন্ধ</button></div><div class="pg" id="prpg"><style>.nlg{column-count:2;column-gap:14px}.nlh{break-inside:avoid;border:1px solid #000;margin:0 0 8px;color:#000;background:#fff}.nlt{padding:5px 8px;border-bottom:1px solid #000;font-size:14px;background:#dcdcdc;-webkit-print-color-adjust:exact;print-color-adjust:exact}.nlt span{font-weight:400}.nlh table{width:100%;border-collapse:collapse;font-size:12.5px}.nlh td{border-bottom:1px solid #bbb;padding:2px 6px;color:#000}.nlh td.n{width:64px;text-align:center;font-weight:700}.nlh td.vn2{width:112px;text-align:center;white-space:nowrap}.nlth td{font-weight:700;font-size:11.5px;background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}.nlv{margin:10px 0 6px;font-size:16px;color:#000;border-bottom:2px solid #000}</style>'
+  +'<h2 style="margin:0 0 4px;color:#000">ভোটার তালিকা — গ্রাম ও বাড়ি ভিত্তিক</h2><div style="font-size:13px;margin-bottom:8px;color:#000">'+new Date().toLocaleDateString('bn-BD')+' · '+esc(lbl)+' · মোট '+bn(hs.length)+'টি বাড়ি · '+bn(tv)+' জন</div>'+h+'</div>';
  v.style.display='block';v.scrollTop=0;document.body.style.overflow='hidden';}
 function ppHouseDone(g){return g.list.every(function(x){var p=ppFind(x.id);return p&&p.done});}
 function ppDoneNotes(){var A=ppAll(),h='',tot=0;Object.keys(A.vm).sort(function(a,b){return a.localeCompare(b,'bn')}).forEach(function(v){var ds=A.vm[v].filter(ppHouseDone);if(!ds.length)return;tot+=ds.length;
@@ -483,7 +513,7 @@ function ppTop(){var p=ppRows(false),d=ppRows(true),pm=p.filter(function(r){retu
 function ppLists(){var p=ppRows(false),d=ppRows(true);
  return '<div class="card"><b>⏳ অপেক্ষমান প্রিন্ট তালিকা ('+bn(p.length)+' জন)</b>'+ppBar(p,false)+ppTbl(p,false,true)+'</div>'
  +'<div class="card"><b>✅ প্রিন্টিং কমপ্লিট বাড়ি (শট নোট)</b>'+ppDoneNotes()
- +'<details style="margin-top:8px"'+(PPDO?' open':'')+' ontoggle="PPDO=this.open"><summary style="cursor:pointer;font-weight:700">কমপ্লিট ভোটারদের পূর্ণ তালিকা ('+bn(d.length)+' জন)</summary>'
+ +ppReBox()+'<details style="margin-top:8px"'+(PPDO?' open':'')+' ontoggle="PPDO=this.open"><summary style="cursor:pointer;font-weight:700">কমপ্লিট ভোটারদের পূর্ণ তালিকা ('+bn(d.length)+' জন)</summary>'
  +(d.length?'<div class="row" style="justify-content:flex-end;margin:6px 0"><button class="btn s" onclick="ppClearDone()">🗑 কমপ্লিটগুলো তালিকা থেকে মুছুন</button></div>':'')+ppBar(d,true)+ppTbl(d,true,false)+'</details></div>';}
 /* ---- বাড়ি অনুযায়ী যোগ করার অংশ ---- */
 function ppAll(){var m={},vm={},idn={};
@@ -499,7 +529,7 @@ function ppGroups(){var qs=sn(PPQ).trim(),ql=lt(PPQ).replace(/\s/g,''),isn=/^[0-
  if(qs&&!PPRG)arr=arr.filter(function(g){return sn(g.label).indexOf(qs)>-1||g.list.some(function(x){return sn(x.title).indexOf(qs)>-1||sn(nf(x,'পিতা')).indexOf(qs)>-1||(isn&&((ql.length>=4&&lt(x.vno||'').slice(-ql.length)==ql)||String(ppSl(x))==ql))});});
  return arr;}
 function ppSelOk(x){return !ppPendId(x.id)}
-function ppSelBar(){var n=Object.keys(PPS).length;return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:8px 10px;border:2px solid var(--ac);border-radius:12px;background:var(--ac2)"><span><b>নির্বাচিত: '+bn(n)+' জন</b></span><button class="btn" onclick="ppAddSel()"'+(n?'':' disabled')+'>🗓 প্রিন্ট প্ল্যানে যোগ করুন</button><button class="btn s" onclick="ppSelClr()"'+(n?'':' disabled')+'>সিলেকশন মুছুন</button></div>';}
+function ppSelBar(){var n=Object.keys(PPS).length;return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:8px 10px;border:2px solid var(--ac);border-radius:12px;background:var(--ac2)"><span><b>নির্বাচিত: '+bn(n)+' জন</b></span><button class="btn" onclick="ppAddSel()"'+(n?'':' disabled')+'>🗓 প্রিন্ট প্ল্যানে যোগ করুন</button><button class="btn s" onclick="ppVPrint(\'sel\')"'+(n?'':' disabled')+'>🖨 সিলেক্টেড বাড়ির ভোটার লিস্ট</button><button class="btn s" onclick="ppSelClr()"'+(n?'':' disabled')+'>সিলেকশন মুছুন</button></div>';}
 function ppHouses(){var e=document.getElementById('pp_r'),sb=document.getElementById('pp_sel');if(!e)return;PPG=ppGroups();if(sb)sb.innerHTML=ppSelBar();
  var A=ppAll(),T=(PPV&&A.vm[PPV])?A.vm[PPV].length:0,chips=(PPV&&T>150)?ppChips(T):'',end='';
  if(PPV&&((PPRG&&PPRG.b>=T)||(!PPRG&&!(PPQ||'').trim()&&PPG.length<=150)))end='<div style="margin:10px 0;padding:12px 14px;border:2px solid #15803d;border-radius:12px;background:var(--ac2);font-weight:700">✅ এই গ্রামে আর কোনো বাড়ি নাই — '+esc(PPV)+'-এ মোট '+bn(T)+'টি বাড়ি।</div>';
@@ -527,7 +557,7 @@ function ppView(){var vs={};allV().forEach(function(x){if(!x.dead){var v=dvil(x)
  return '<div class="card"><b>🖨 প্রিন্ট প্ল্যান</b><div class="meta" style="margin:4px 0 4px">বাঁ পাশে গ্রাম বেছে বাড়ির সবাইকে (বা আলাদা ভোটারকে) সিলেক্ট করে প্ল্যানে যোগ করুন; ডান পাশে অপেক্ষমান তালিকা দেখুন। প্রিন্ট কমপ্লিট হওয়া বাড়ি বাঁ পাশের তালিকা থেকে সরে যায়, শুধু বাড়ি নং নোট থাকে।</div><div id="pp_top">'+ppTop()+'</div></div>'
  +'<div class="ppgrid"><div class="card ppl"><b>🏠 বাড়ি অনুযায়ী যোগ করুন</b><div class="row" style="margin-top:8px"><select id="pp_v" onchange="ppVil(this.value)" style="width:100%"><option value="">— গ্রাম বাছুন —</option>'+vo+'</select></div>'
  +'<input id="pp_q" type="text" autocomplete="off" placeholder="🔍 বাড়ির নাম / ভোটারের নাম / ভোটার নং / বাড়ি নং রেঞ্জ (যেমন ১৫১-৩০০)" value="'+esc(PPQ)+'" oninput="ppIn(this.value)" style="width:100%;margin-top:6px">'
- +'<div id="pp_sel"></div><div id="pp_r"></div></div><div class="ppr" id="pp_l">'+ppLists()+'</div></div>';}
+ +'<div class="row" style="margin-top:6px"><button class="btn s" onclick="ppVPrint(\'vil\')">🖨 গ্রাম/বাড়ি ভিত্তিক ভোটার লিস্ট প্রিন্ট</button></div><div id="pp_sel"></div><div id="pp_r"></div></div><div class="ppr" id="pp_l">'+ppLists()+'</div></div>';}
 function ppInit(){ppHouses();}
 /* ===== POS প্রিন্টার (থার্মাল, সাদা-কালো, ছোট কাগজ) ===== */
 var POSW=58,POSI=[],POSB={};
