@@ -220,7 +220,7 @@ var S={
 };
 S.fvoters={t:'মহিলা ভোটার',f:S.voters.f};
 function isV(k){return k=='voters'||k=='fvoters'}
-var D={tasks:[],programs:[],leaders:[],plans:[],pplan:[],voters:[],fvoters:[],contacts:[],hmap:{},cfg:{}},tab='home',edit=null,q='',flt='',vf='',mf='',df='',sf='',lim=100,delId=null;
+var D={tasks:[],programs:[],leaders:[],plans:[],pplan:[],hgrp:[],owv:[],voters:[],fvoters:[],contacts:[],hmap:{},cfg:{}},tab='home',edit=null,q='',flt='',vf='',mf='',df='',sf='',lim=100,delId=null;
 try{var r=localStorage.getItem('eld');if(r){var p=JSON.parse(r);for(var k in D)if(p[k])D[k]=p[k];}}catch(e){}
 function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lss(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
@@ -269,6 +269,7 @@ function svUi(){if(!document.body)return;var hd=document.querySelector('header')
  else if(SVS.dirty>0)s.push('<span style="color:#d97706">ব্যাকআপ ফাইলে নেই: '+SVS.dirty+' টি পরিবর্তন</span>');
  s.push('<button style="'+bt+'" onclick="bkDl()">💾 ব্যাকআপ ডাউনলোড</button><button style="'+bt+'" onclick="bkPick()">📂 ফাইল থেকে ফেরান</button>');
  if(FSOK){if(!SVS.fsh)s.push('<button style="'+bt+'" onclick="fsOn()">📁 অটো-সেভ ফাইল চালু করুন</button>');else if(SVS.fsst!='ok')s.push('<button style="'+bt+'" onclick="fsPerm()">📁 অনুমতি দিন</button>');}
+ s.push('<b style="font-size:14px;color:#fff;background:#0b6b3a;border:2px solid #f59e0b;border-radius:10px;padding:5px 12px;box-shadow:0 2px 6px rgba(0,0,0,.25);white-space:normal;line-height:1.35">🏫 ১ নং ওয়ার্ড, কেন্দ্রঃ পশ্চিম লক্ষ্মীপুর সরকারি প্রাথমিক বিদ্যালয়</b>');
  b.innerHTML=s.join('');}
 /* ফাইলে সংযুক্ত ব্যাকআপ তথ্য (মোবাইল নং, লোকেশন, মৃত চিহ্ন ইত্যাদি) */
 (function(){try{var el=document.getElementById('embed');if(!el)return;var E=JSON.parse(el.textContent);if(!E||!E.data)return;
@@ -303,7 +304,7 @@ function lt(n){return String(n==null?'':n).replace(/[০-৯]/g,function(d){retu
 function bn(n){return String(n==null?'':n);}
 function nav(){document.getElementById('nav').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(isV(t[0])?' ('+bn(D[t[0]].length)+')':'')+(t[0]=='dead'?' ('+bn(dl().length)+')':'')+(t[0]=='pplan'?' ('+bn(ppPend())+')':'')+(t[0]=='ab'?' ('+bn(abN())+')':'')+'</button>'}).join('');}
 function go(t){tab=t;edit=null;q='';flt='';vf='';mf='';df='';sf='';lim=100;delId=null;draw();}
-function draw(){nav();var a=document.getElementById('app');a.innerHTML=tab=='home'?home():tab=='plan'?planView():tab=='pplan'?ppView():tab=='mob'?mView():tab=='report'?rpView():tab=='dead'?dView():tab=='ab'?abView():list(tab);window.scrollTo(0,0);rpUi();vcUi();gsDock();if(tab=='pplan')ppInit();}
+function draw(){HGC=null;nav();var a=document.getElementById('app');a.innerHTML=tab=='home'?home():tab=='plan'?planView():tab=='pplan'?ppView():tab=='mob'?mView():tab=='report'?rpView():tab=='dead'?dView():tab=='ab'?abView():list(tab);window.scrollTo(0,0);rpUi();vcUi();gsDock();if(tab=='pplan')ppInit();}
 function stat(n,l,a){return '<div class="stat"'+(a?' onclick="'+a+'" role="button" tabindex="0" onkeydown="if(event.key==\'Enter\')'+a+'" style="cursor:pointer"':'')+'><b>'+bn(n)+'</b><span>'+l+(a?' ›':'')+'</span></div>';}
 function stGo(t,o){go(t);o=o||{};if(o.q)q=o.q;if(o.flt)flt=o.flt;if(o.mf)mf=o.mf;if(o.df)df=o.df;draw();}
 function stK(t,k){stGo(t,k=='mob'?{mf:'y'}:{flt:'সমর্থক',df:'l'});}
@@ -323,10 +324,13 @@ function bk(){var t=document.getElementById('bkt');t.value=JSON.stringify(D);t.s
 function rs(){var t=document.getElementById('bkt');try{var p=JSON.parse(t.value);for(var k in D)D[k]=p[k]||(k=='hmap'?{}:[]);save();draw();}catch(e){t.value='';t.placeholder='ব্যাকআপটি সঠিক নয়';}}
 function list(k){
  var s=S[k],h='',sel=s.f.filter(function(f){return f[2]=='select'})[0];
+ if(isV(k)&&OWP&&D.owv.length)h+=owHtml();
  h+='<div class="row"><input id="qs" placeholder="খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ)" value="'+esc(q)+'" oninput="q=this.value;lim=100;redraw()">';
  if(sel)h+='<select onchange="flt=this.value;lim=100;redraw()"><option value="">সব '+sel[1]+'</option>'+sel[3].map(function(o){return '<option'+(flt==o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>';
  if(isV(k)){var vc={};D[k].forEach(function(x){vc[wg(x.ward)]=(vc[wg(x.ward)]||0)+1});
  h+='<select onchange="vf=this.value;sf=\'\';lim=100;redraw()"><option value="">সব গ্রাম/এলাকা ('+bn(D[k].length)+')</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(vf==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>';
+ if(vf)h+='<button class="btn s" title="এই গ্রামের ভোটার অন্য ওয়ার্ডের হলে এখান থেকে সরিয়ে রাখুন" onclick="owMove()">🚚 এই '+(k=='voters'?'পুরুষ':'মহিলা')+' তালিকার ভোটার অন্য ওয়ার্ডের — সরান</button>';
+ if(D.owv&&D.owv.length)h+='<button class="btn s" onclick="OWP=!OWP;redraw()">↩ সরানো ভোটার ('+bn(D.owv.length)+')</button>';
  h+='<select onchange="mf=this.value;lim=100;redraw()"><option value="">মোবাইল: সব</option><option value="y"'+(mf=='y'?' selected':'')+'>মোবাইল আছে</option><option value="n"'+(mf=='n'?' selected':'')+'>মোবাইল নেই</option></select>';h+='<select onchange="df=this.value;lim=100;redraw()"><option value="">জীবিত + মৃত</option><option value="l"'+(df=='l'?' selected':'')+'>শুধু জীবিত</option><option value="d"'+(df=='d'?' selected':'')+'>শুধু মৃত</option></select>';}
  if(isV(k))h+='<button class="btn s" onclick="vdet=!vdet;draw()">'+(vdet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন')+'</button>';
   if(isV(k))h+='<button class="btn s" onclick="openImp()">📥 কন্টাক্ট ইমপোর্ট</button>';
@@ -395,7 +399,7 @@ function gsBtn(x,md){var lb=md=='one'?'✔ এক ক্লিকে বাছ�
 function gsRow(x,k,md){var f=nf(x,'পিতা'),mo=nf(x,'মাতা'),d=nf(x,'জন্ম'),hs=nf(x,'বাড়ী/পাড়া'),gen=k=='voters'?'পুরুষ':'মহিলা',mb=String(x.mobile||'').trim(),
  mc=mb?'<a href="tel:'+esc(mb.replace(/[^0-9+]/g,''))+'" style="color:inherit;font-weight:700">'+H(mb)+'</a>':'',
  ex=(md=='verify'&&(mo||d))?'<div class="meta">'+(mo?'মাতা: '+H(mo):'')+(mo&&d?' · ':'')+(d?'জন্ম: '+H(d):'')+'</div>':'';
- return '<tr class="'+(x.dead?'dd0':'')+(md=='verify'?' gsv':'')+'"><td class="n gsi"></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr"><span class="nm">'+H(x.title)+'</span> '+(x.dead?'<span class="tag dd">মৃত</span> ':'')+'<span class="tag">'+gen+'</span>'+ex+'</td><td class="wr">'+H(f)+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+gsChk(x)+'</td></tr>';}
+ return '<tr class="'+(x.dead?'dd0':'')+(md=='verify'?' gsv':'')+'"><td class="n gsi"></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr">'+hgSig(x)+'<span class="nm">'+H(x.title)+'</span> '+(x.dead?'<span class="tag dd">মৃত</span> ':'')+'<span class="tag">'+gen+'</span>'+ex+'</td><td class="wr">'+H(f)+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+gsChk(x)+'</td></tr>';}
 function gsWrap(h){if(gsDet||!h)return h;return '<div class="twrap"><table class="rt dtb vt gst"><tr><th>ক্রঃ নং</th><th>ভোটার ক্রমিক নং</th><th>নাম</th><th>পিতার নাম</th><th>বাড়ির নাম</th><th>ভোটার নং</th><th>মোবাইল নং</th><th>গ্রাম</th><th class="ck">বাছাই<br><input type="checkbox" class="ldk" style="width:22px;height:22px" title="সবাইকে বাছাই করুন" onchange="gsAddAll()"></th></tr>'+h+'</table></div>';}
 function gsCk(x,k,md){md=md==null?gsMd:md;if(!gsDet)return gsRow(x,k,md);
  return '<div style="display:flex;gap:8px;align-items:flex-start;'+(md=='verify'?'border-left:4px solid var(--am);padding-left:4px;':'')+'"><div style="flex:none;margin-top:12px">'+gsBtn(x,md)+'</div><div style="flex:1;min-width:0">'+gsV(x,k)+'</div></div>';}
@@ -438,7 +442,7 @@ function ppD(ts){var d=new Date(ts);return d.toLocaleDateString('bn-BD')+' '+d.t
 var PPV='',PPHID=0,PPRG=null,PPG=[],PPX={},PPS={},PPT={};
 function ppPendId(id){var p=ppFind(id);return !!(p&&!p.done)}
 function ppNo(x,A){var g=(A||ppAll()).idn[x.id];return g?'<span class="hno s">'+bn(g.no)+'</span> ':'';}
-function ppRowHtml(x,st,full,A){var id=esc(x.id);return '<td class="ck"><input type="checkbox" class="ldk" style="width:22px;height:22px" data-id="'+id+'" '+st+'></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr"><span class="nm">'+esc(x.title)+'</span> <span class="tag">'+(ppMale(x)?'পুরুষ':'মহিলা')+'</span></td><td class="wr">'+esc(nf(x,'পিতা'))+'</td>'+(full?'<td class="wr">'+esc(nf(x,'মাতা'))+'</td>':'')+'<td class="wr">'+ppNo(x,A)+esc(nf(x,'বাড়ী/পাড়া'))+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td>';}
+function ppRowHtml(x,st,full,A){var id=esc(x.id);return '<td class="ck"><input type="checkbox" class="ldk" style="width:22px;height:22px" data-id="'+id+'" '+st+'></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr">'+hgSig(x)+'<span class="nm">'+esc(x.title)+'</span> <span class="tag">'+(ppMale(x)?'পুরুষ':'মহিলা')+'</span></td><td class="wr">'+esc(nf(x,'পিতা'))+'</td>'+(full?'<td class="wr">'+esc(nf(x,'মাতা'))+'</td>':'')+'<td class="wr">'+ppNo(x,A)+esc(nf(x,'বাড়ী/পাড়া'))+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td>';}
 function ppHead(chk,full){return '<tr><th class="ck">'+chk+'</th><th>ভোটার ক্রমিক নং</th><th>নাম</th><th>পিতার নাম</th>'+(full?'<th>মাতার নাম</th>':'')+'<th>বাড়ির নাম</th><th>ভোটার নং</th>';}
 /* ---- প্ল্যান তালিকা (অপেক্ষমান / কমপ্লিট) ---- */
 function ppTog(id,on){if(on)PPT[id]=1;else delete PPT[id];ppListsRe();}
@@ -468,7 +472,7 @@ function ppNamePrint(sel,done,ov,lbl){var rows=ov||ppRows(!!done).filter(functio
  keys.sort(function(a,b){var ga=H[a].g,gb=H[b].g;return ga.v.localeCompare(gb.v,'bn')||ga.no-gb.no});
  var cv=null,h='',nh=0;
  keys.forEach(function(k){var o=H[k],g=o.g;nh++;if(g.v!==cv){if(cv!==null)h+='</div>';cv=g.v;h+='<h3 class="nlv">গ্রাম: '+esc(cv)+'</h3><div class="nlg">';}
-  h+='<div class="nlh"><div class="nlt"><b>বাড়ি নং '+bn(g.no)+'</b> — '+esc(g.label)+' <span>('+bn(o.l.length)+' জন'+(o.l.length!=g.list.length?' / বাড়িতে মোট '+bn(g.list.length):'')+')</span></div><table>'
+  h+='<div class="nlh"><div class="nlt"><b>বাড়ি নং '+bn(g.no)+'</b> — '+esc(g.disp||g.label)+' <span>('+bn(o.l.length)+' জন'+(o.l.length!=g.list.length?' / বাড়িতে মোট '+bn(g.list.length):'')+')</span></div><table>'
    +o.l.map(function(x){return '<tr><td class="n">'+esc(x.sl||'')+'</td><td>'+esc(x.title)+'</td><td>'+esc(nf(x,'পিতা'))+'</td><td class="bx"></td></tr>';}).join('')+'</table></div>';});
  if(cv!==null)h+='</div>';
  var v=document.getElementById('prv');if(!v){v=document.createElement('div');v.id='prv';document.body.appendChild(v);}
@@ -494,7 +498,7 @@ function ppVPrint(mode){var A=ppAll(),hs=[],lbl='';
  hs.sort(function(a,b){return a.v.localeCompare(b.v,'bn')||a.no-b.no});
  var h='',cv=null,tv=0;
  hs.forEach(function(g){tv+=g.list.length;if(g.v!==cv){if(cv!==null)h+='</div>';cv=g.v;h+='<h3 class="nlv">গ্রাম: '+esc(cv)+'</h3><div class="nlg">';}
-  h+='<div class="nlh"><div class="nlt"><b>বাড়ি নং '+bn(g.no)+'</b> — '+esc(g.label)+' <span>('+bn(g.list.length)+' জন)</span></div><table><tr class="nlth"><td class="n">ক্রমিক নং</td><td>নাম</td><td class="vn2">ভোটার নং</td></tr>'
+  h+='<div class="nlh"><div class="nlt"><b>বাড়ি নং '+bn(g.no)+'</b> — '+esc(g.disp||g.label)+' <span>('+bn(g.list.length)+' জন)</span></div><table><tr class="nlth"><td class="n">ক্রমিক নং</td><td>নাম</td><td class="vn2">ভোটার নং</td></tr>'
    +g.list.map(function(x){return '<tr><td class="n">'+esc(x.sl||'')+'</td><td>'+esc(x.title)+'</td><td class="vn2">'+vnF(x.vno||'')+'</td></tr>';}).join('')+'</table></div>';});
  if(cv!==null)h+='</div>';
  var v=document.getElementById('prv');if(!v){v=document.createElement('div');v.id='prv';document.body.appendChild(v);}
@@ -516,29 +520,57 @@ function ppLists(){var p=ppRows(false),d=ppRows(true);
  +ppReBox()+'<details style="margin-top:8px"'+(PPDO?' open':'')+' ontoggle="PPDO=this.open"><summary style="cursor:pointer;font-weight:700">কমপ্লিট ভোটারদের পূর্ণ তালিকা ('+bn(d.length)+' জন)</summary>'
  +(d.length?'<div class="row" style="justify-content:flex-end;margin:6px 0"><button class="btn s" onclick="ppClearDone()">🗑 কমপ্লিটগুলো তালিকা থেকে মুছুন</button></div>':'')+ppBar(d,true)+ppTbl(d,true,false)+'</details></div>';}
 /* ---- বাড়ি অনুযায়ী যোগ করার অংশ ---- */
-function ppAll(){var m={},vm={},idn={};
+function ppAll(){var m={},vm={},idn={},km={},gm=ppGrpMap();
  allV().forEach(function(x){if(x.dead)return;var v=dvil(x),raw=nf(x,'বাড়ী/পাড়া').trim(),k=hkey(x)+'|'+v,g=m[k];if(!g){g=m[k]={k:k,v:v,names:{},list:[]};(vm[v]=vm[v]||[]).push(g);}g.names[raw]=(g.names[raw]||0)+1;g.list.push(x);});
- Object.keys(vm).forEach(function(v){vm[v].forEach(function(g){var best='',bc=0;for(var n in g.names)if(g.names[n]>bc){bc=g.names[n];best=n;}g.label=best||'(বাড়ির নাম লেখা নেই)';
-   g.list.sort(function(a,b){var ma=ppMale(a),mb=ppMale(b);return ma!=mb?(ma?-1:1):ppSl(a)-ppSl(b)});});
-  vm[v].sort(function(a,b){return a.label.localeCompare(b.label,'bn')||(a.k<b.k?-1:1)});vm[v].forEach(function(g,i){g.no=i+1;g.list.forEach(function(x){idn[x.id]=g});});});
- return {vm:vm,idn:idn};}
+ var srt=function(a,b){var ma=ppMale(a),mb=ppMale(b);return ma!=mb?(ma?-1:1):ppSl(a)-ppSl(b)},cmp=function(a,b){return a.label.localeCompare(b.label,'bn')||(a.k<b.k?-1:1)};
+ Object.keys(vm).forEach(function(v){vm[v].forEach(function(g){var best='',bc=0;for(var n in g.names)if(g.names[n]>bc){bc=g.names[n];best=n;}g.label=best||'(বাড়ির নাম লেখা নেই)';g.list.sort(srt);g.mem=[g];g.mk=[g.k];g.disp=g.label;});});
+ var cons={},units={};
+ (D.hgrp||[]).forEach(function(G){var mem=G.ks.map(function(k){return m[k]}).filter(function(h){return h&&!cons[h.k]});if(mem.length<2)return;
+  var hv=G.v,has=mem.some(function(h){return h.v==hv});if(!has)hv=mem[0].v;
+  mem.sort(function(a,b){var ah=a.v==hv?0:1,bh=b.v==hv?0:1;return ah-bh||cmp(a,b)});
+  var hm=mem.filter(function(h){return h.v==hv});
+  var u={k:G.id,gid:G.id,v:hv,names:{},list:[],mem:mem,mk:mem.map(function(h){return h.k}),label:hm[0].label,hl:hm.map(function(h){return h.label}).join(' / '),
+   disp:mem.map(function(h){return h.label+(h.v!=hv?' ('+h.v+')':'')}).join(' / ')};
+  mem.forEach(function(h){cons[h.k]=1;u.list=u.list.concat(h.list)});u.list.sort(srt);(units[hv]=units[hv]||[]).push(u);});
+ Object.keys(units).forEach(function(v){if(!vm[v])vm[v]=[];});
+ Object.keys(vm).forEach(function(v){var out=vm[v].filter(function(g){return !cons[g.k]}).concat(units[v]||[]);
+  out.sort(cmp);out.forEach(function(g,i){g.no=i+1;km[g.k]=g;g.mk.forEach(function(k){km[k]=g});g.list.forEach(function(x){idn[x.id]=g});});vm[v]=out;});
+ return {vm:vm,idn:idn,km:km};}
+var HGC=null;
+function hgMap(){if(HGC)return HGC;var o={};if(D.hgrp&&D.hgrp.length){var A=ppAll();Object.keys(A.idn).forEach(function(id){var u=A.idn[id];if(!u.gid)return;var x=findV(id);if(x&&dvil(x)!=u.v)o[id]=u.v+' গ্রামের '+u.hl.split(' / ').map(function(t){return t.replace(/\s*বাড়[ীি]\s*$/,'')}).join(' / ')+' বাড়ির সাথে গ্রুপ করা আছে';});}HGC=o;return o;}
+function hgSig(x){var m=hgMap()[x.id];return m?' <span class="hgs" title="গ্রুপ করা আছে — ক্লিক করুন" role="button" onclick="event.stopPropagation();hgMsg(\''+esc(x.id)+'\')">🔗</span>':'';}
+function hgMsg(id){var m=hgMap()[id];if(m)alert('🔗 '+m);}
 function ppGroups(){var qs=sn(PPQ).trim(),ql=lt(PPQ).replace(/\s/g,''),isn=/^[0-9]+$/.test(ql);PPHID=0;PPRG=null;var rg=/^\s*([0-9০-৯]+)\s*[-–—~]\s*([0-9০-৯]+)\s*$/.exec(PPQ||'');if(rg){var ra=+lt(rg[1]),rb=+lt(rg[2]);if(ra>rb){var rt=ra;ra=rb;rb=rt;}PPRG={a:ra,b:rb};}
  if(!PPV&&!qs)return [];if(PPRG&&!PPV)return [];
  var A=ppAll(),vs=PPV?[PPV]:Object.keys(A.vm).sort(function(a,b){return a.localeCompare(b,'bn')}),arr=[];
  vs.forEach(function(v){(A.vm[v]||[]).forEach(function(g){if(PPRG&&(g.no<PPRG.a||g.no>PPRG.b))return;if(ppHouseDone(g)){PPHID++;return;}arr.push(g);});});
- if(qs&&!PPRG)arr=arr.filter(function(g){return sn(g.label).indexOf(qs)>-1||g.list.some(function(x){return sn(x.title).indexOf(qs)>-1||sn(nf(x,'পিতা')).indexOf(qs)>-1||(isn&&((ql.length>=4&&lt(x.vno||'').slice(-ql.length)==ql)||String(ppSl(x))==ql))});});
+ if(qs&&!PPRG)arr=arr.filter(function(g){return g.mem.some(function(h){return sn(h.label).indexOf(qs)>-1})||g.list.some(function(x){return sn(x.title).indexOf(qs)>-1||sn(nf(x,'পিতা')).indexOf(qs)>-1||(isn&&((ql.length>=4&&lt(x.vno||'').slice(-ql.length)==ql)||String(ppSl(x))==ql))});});
+
  return arr;}
+function ppGrpMap(){var gm={};(D.hgrp||[]).forEach(function(G){G.ks.forEach(function(k){gm[k]=G;});});return gm;}
+var PPGM={};
+function ppGM(i){var g=PPG[i];if(!g)return;if(PPGM[g.k])delete PPGM[g.k];else PPGM[g.k]=1;ppHouses();}
+function ppGmClr(){PPGM={};ppHouses();hsRe();hgUi();}
+function ppGmBar(){var ks=Object.keys(PPGM);if(!ks.length)return '';var A=ppAll(),nums=ks.map(function(k){return A.km[k]?A.km[k].no:'?'}).sort(function(a,b){return a-b});
+ return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:8px 10px;border:2px solid #d97706;border-radius:12px;background:rgba(251,191,36,.18)"><span>🔗 গ্রুপের জন্য চিহ্নিত বাড়ি নং: <b>'+nums.join(', ')+'</b></span><button class="btn" onclick="ppGrpDo()"'+(ks.length>1?'':' disabled')+'>🔗 এই '+bn(ks.length)+'টি বাড়ি গ্রুপ করুন</button><button class="btn s" onclick="ppGmClr()">চিহ্ন মুছুন</button></div>';}
+function ppGrpDo(){var ks=Object.keys(PPGM),A=ppAll(),us=ks.map(function(k){return A.km[k]}).filter(Boolean);if(us.length<2){alert('কমপক্ষে দুটি বাড়ি চিহ্নিত করুন');return;}
+ var home=us[0].v;if(PPV&&us.some(function(u){return u.v==PPV}))home=PPV;
+ var other={};us.forEach(function(u){if(u.v!=home)other[u.v]=1});var ov=Object.keys(other);
+ if(ov.length&&!confirm('আপনি কি "'+ov.join('", "')+'" গ্রামের ভোটারদের "'+home+'" গ্রামের বাড়ির গ্রুপের সাথে গ্রুপ করতে চান?\n\nঠিক আছে (Yes) চাপলে গ্রুপ হবে।\nগ্রুপ হলে ওই ভোটারদের নামের সামনে 🔗 চিহ্ন থাকবে, চাপলে জানা যাবে কোন গ্রামের কোন বাড়ির সাথে গ্রুপ করা আছে।'))return;
+ var mk=[];us.forEach(function(u){mk=mk.concat(u.mk)});D.hgrp=D.hgrp.filter(function(G){return !us.some(function(u){return u.gid==G.id})});
+ D.hgrp.push({id:'g'+Date.now(),v:home,ks:mk});HGC=null;save();PPGM={};ppToast('🔗 '+bn(mk.length)+'টি বাড়ি এক গ্রুপে হয়েছে');hgRe();}
+function ppUngrp(i){var g=PPG[i];if(!g||!g.gid)return;if(!confirm('এই গ্রুপটি খুলে ফেলবেন? (বাড়ি বা ভোটারের তথ্য মুছবে না; বাড়ি নং আবার নতুন করে সাজবে)'))return;D.hgrp=D.hgrp.filter(function(x){return x.id!=g.gid});HGC=null;save();hgRe();}
 function ppSelOk(x){return !ppPendId(x.id)}
-function ppSelBar(){var n=Object.keys(PPS).length;return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:8px 10px;border:2px solid var(--ac);border-radius:12px;background:var(--ac2)"><span><b>নির্বাচিত: '+bn(n)+' জন</b></span><button class="btn" onclick="ppAddSel()"'+(n?'':' disabled')+'>🗓 প্রিন্ট প্ল্যানে যোগ করুন</button><button class="btn s" onclick="ppVPrint(\'sel\')"'+(n?'':' disabled')+'>🖨 সিলেক্টেড বাড়ির ভোটার লিস্ট</button><button class="btn s" onclick="ppSelClr()"'+(n?'':' disabled')+'>সিলেকশন মুছুন</button></div>';}
+function ppSelBar(){var n=Object.keys(PPS).length;return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;padding:8px 10px;border:2px solid var(--ac);border-radius:12px;background:var(--ac2)"><span><b>নির্বাচিত: '+bn(n)+' জন</b></span><button class="btn" onclick="ppAddSel()"'+(n?'':' disabled')+'>🗓 প্রিন্ট প্ল্যানে যোগ করুন</button><button class="btn s" onclick="ppVPrint(\'sel\')"'+(n?'':' disabled')+'>🖨 সিলেক্টেড বাড়ির ভোটার লিস্ট</button><button class="btn s" onclick="ppSelClr()"'+(n?'':' disabled')+'>সিলেকশন মুছুন</button></div>'+ppGmBar();}
 function ppHouses(){var e=document.getElementById('pp_r'),sb=document.getElementById('pp_sel');if(!e)return;PPG=ppGroups();if(sb)sb.innerHTML=ppSelBar();
- var A=ppAll(),T=(PPV&&A.vm[PPV])?A.vm[PPV].length:0,chips=(PPV&&T>150)?ppChips(T):'',end='';
+ var A=ppAll(),GM=ppGrpMap(),T=(PPV&&A.vm[PPV])?A.vm[PPV].length:0,chips=(PPV&&T>150)?ppChips(T):'',end='';
  if(PPV&&((PPRG&&PPRG.b>=T)||(!PPRG&&!(PPQ||'').trim()&&PPG.length<=150)))end='<div style="margin:10px 0;padding:12px 14px;border:2px solid #15803d;border-radius:12px;background:var(--ac2);font-weight:700">✅ এই গ্রামে আর কোনো বাড়ি নাই — '+esc(PPV)+'-এ মোট '+bn(T)+'টি বাড়ি।</div>';
  if(!PPG.length){var msg=(PPRG&&!PPV)?'বাড়ি নং রেঞ্জ ('+bn(PPRG.a)+'–'+bn(PPRG.b)+') দিয়ে খুঁজতে আগে উপরের তালিকা থেকে গ্রাম বাছুন':(PPRG?(PPRG.a>T?'বাড়ি নং '+bn(PPRG.a)+'–'+bn(PPRG.b)+' এ কোনো বাড়ি নেই।':'বাড়ি নং '+bn(PPRG.a)+'–'+bn(PPRG.b)+' এর দেখানোর মতো কোনো বাড়ি নেই (সব প্রিন্ট কমপ্লিট)।'):((!PPV&&!(PPQ||'').trim())?'আগে উপরের তালিকা থেকে গ্রাম বাছুন (অথবা বাড়ি/ভোটারের নাম লিখে খুঁজুন)':'কোনো বাড়ি পাওয়া যায়নি'));
   e.innerHTML=chips+'<div class="sub" style="padding:10px">'+msg+'</div>'+end;return;}
  e.innerHTML=chips+'<div class="meta" style="margin:6px 0">'+(PPRG?'বাড়ি নং '+bn(PPRG.a)+'–'+bn(PPRG.b)+': ':'')+bn(PPG.length)+'টি বাড়ি'+(PPG.length>150?' (প্রথম ১৫০টি দেখানো হচ্ছে'+(PPV&&T>150?' — বাকি বাড়ি দেখতে উপরের বাড়ি নং বাটন বা সার্চে ১৫১-৩০০ লিখুন':' — নাম লিখে ছোট করুন')+')':'')+(PPHID?' · প্রিন্ট কমপ্লিট '+bn(PPHID)+'টি বাড়ি লুকানো':'')+' · বাড়ির নামে চাপলে ভোটারদের তথ্য দেখা যাবে</div>'
- +PPG.slice(0,150).map(function(g,i){var ok=g.list.filter(ppSelOk),sc=ok.filter(function(x){return PPS[x.id]}).length,all=ok.length&&sc==ok.length,part=sc&&!all,pend=g.list.length-ok.length,ex=!!PPX[g.k];
-  var h='<div class="pph"><span class="hno" title="গ্রাম ভিত্তিক বাড়ি নং">'+bn(g.no)+'</span><input type="checkbox" class="ldk" style="width:24px;height:24px" data-i="'+i+'" '+(part?'data-ind="1" ':'')+(all?'checked ':'')+(ok.length?'':'disabled ')+'onchange="ppSelHouse('+i+',this.checked)" title="এই বাড়ির সবাইকে সিলেক্ট করুন"><div style="flex:1;cursor:pointer;min-width:0" onclick="ppExp('+i+')"><b>'+(ex?'▾ ':'▸ ')+esc(g.label)+'</b> <b>('+bn(g.list.length)+')</b>'+(PPV?'':' <span class="meta">· '+esc(g.v)+'</span>')+(sc?' <span class="tag">সিলেক্ট '+bn(sc)+'</span>':'')+(pend?' <span class="tag" style="color:#b45309">⏳ প্ল্যানে '+bn(pend)+'</span>':'')+'</div></div>';
-  if(ex)h+='<div class="twrap" style="margin:0 0 8px"><table class="rt dtb vt gst">'+ppHead('',true)+'<th>অবস্থা</th></tr>'+g.list.map(function(x){var p=ppFind(x.id),pd=p&&!p.done;
+ +PPG.slice(0,150).map(function(g,i){var G=g.gid,ok=g.list.filter(ppSelOk),sc=ok.filter(function(x){return PPS[x.id]}).length,all=ok.length&&sc==ok.length,part=sc&&!all,pend=g.list.length-ok.length,ex=!!PPX[g.k];
+  var h='<div class="pph"><span class="hno" title="গ্রাম ভিত্তিক বাড়ি নং">'+bn(g.no)+'</span><input type="checkbox" class="ldk" style="width:24px;height:24px" data-i="'+i+'" '+(part?'data-ind="1" ':'')+(all?'checked ':'')+(ok.length?'':'disabled ')+'onchange="ppSelHouse('+i+',this.checked)" title="এই বাড়ির সবাইকে সিলেক্ট করুন"><div style="flex:1;cursor:pointer;min-width:0" onclick="ppExp('+i+')"><b>'+(G?(ex?'➖ ':'➕ '):(ex?'▾ ':'▸ '))+esc(g.label)+'</b> <b>('+bn(g.list.length)+')</b>'+(PPV?'':' <span class="meta">· '+esc(g.v)+'</span>')+(sc?' <span class="tag">সিলেক্ট '+bn(sc)+'</span>':'')+(pend?' <span class="tag" style="color:#b45309">⏳ প্ল্যানে '+bn(pend)+'</span>':'')+(G?' <span class="tag" style="background:#fde68a;color:#78350f">🔗 গ্রুপ — '+bn(g.mem.length)+'টি বাড়ি</span>':'')+'</div>'+(G?'<button class="btn s" title="গ্রুপ খুলুন" onclick="ppUngrp('+i+')">🔓</button>':'')+'<button class="btn'+(PPGM[g.k]?'':' s')+'" title="গ্রুপ করার জন্য চিহ্নিত করুন" onclick="ppGM('+i+')">🔗'+(PPGM[g.k]?'✓':'')+'</button></div>';
+  if(ex&&G)h+='<div style="margin:0 0 8px;padding:8px 12px;border:1px dashed #d97706;border-radius:10px;background:rgba(251,191,36,.15)"><b>🔗 এই গ্রুপের বাড়ি ('+bn(g.mem.length)+'টি):</b><ol style="margin:4px 0 0 18px;padding:0">'+g.mem.map(function(h){return '<li>'+esc(h.label)+(h.v!=g.v?' <span class="meta">('+esc(h.v)+' গ্রাম)</span>':'')+' <b>('+bn(h.list.length)+' জন)</b></li>'}).join('')+'</ol></div>';if(ex)h+='<div class="twrap" style="margin:0 0 8px"><table class="rt dtb vt gst">'+ppHead('',true)+'<th>অবস্থা</th></tr>'+g.list.map(function(x){var p=ppFind(x.id),pd=p&&!p.done;
    return '<tr>'+ppRowHtml(x,(PPS[x.id]?'checked ':'')+(pd?'disabled ':'')+'onchange="ppSelV(this.getAttribute(\'data-id\'),this.checked)"',true,A)+'<td>'+(pd?'<b style="color:#b45309">⏳ প্ল্যানে আছে</b>':(p&&p.done?'<b style="color:#15803d">✅ কমপ্লিট</b>':''))+'</td></tr>';}).join('')+'</table></div>';
   return h;}).join('')+end;
  e.querySelectorAll('input[data-ind]').forEach(function(c){c.indeterminate=true});}
@@ -551,6 +583,43 @@ function ppSelClr(){PPS={};ppHouses();}
 function ppAddSel(){var ids=Object.keys(PPS);if(!ids.length)return;PPS={};ppAddMsg(ids);}
 function ppVil(v){PPV=v;PPX={};PPS={};ppHouses();}
 function ppRefresh(){nav();var a=document.getElementById('pp_top');if(!a)return;a.innerHTML=ppTop();ppListsRe();ppHouses();}
+
+/* ===== অন্য ওয়ার্ডের ভোটার সরানো (ফেরত আনা যায়) ===== */
+var OWP=false;
+function owMove(){var v=vf,k=tab;if(!v||(k!='voters'&&k!='fvoters'))return;var gen=k=='voters'?'পুরুষ':'মহিলা',ids=[];
+ D[k].forEach(function(x){if(wg(x.ward)==v)ids.push(x.id);});
+ if(!ids.length){alert('এই গ্রামে কোনো '+gen+' ভোটার নেই');return;}
+ var w=prompt('শুধু '+gen+' ভোটার তালিকার "'+v+'" গ্রামের '+bn(ids.length)+' জন ভোটারকে এই ১ নং ওয়ার্ডের তালিকা থেকে সরানো হবে।\n('+(k=='voters'?'মহিলা':'পুরুষ')+' ভোটার তালিকা একদম অপরিবর্তিত থাকবে। সরানোদের পরে "↩ সরানো ভোটার" থেকে ফেরত আনা যাবে।)\n\nসরানো ভোটাররা কোন নং ওয়ার্ডের? লিখুন:','৬');
+ if(w===null)return;w=String(w).trim()||'অন্য';
+ var set={};ids.forEach(function(id){set[id]=1});var keep=[];
+ D[k].forEach(function(x,i){if(set[x.id])D.owv.push({k:k,i:i,w:w,v:v,x:x});else keep.push(x);});D[k]=keep;
+ D.pplan=(D.pplan||[]).filter(function(p){return !set[p.id]});
+ if(typeof GST!='undefined')GST=GST.filter(function(id){return !set[id]});
+ if(typeof SLQ!='undefined')SLQ=SLQ.filter(function(id){return !set[id]});
+ HGC=null;vf='';OWP=true;save();draw();ppToast&&ppToast('🚚 '+bn(ids.length)+' জন '+gen+' ভোটার '+w+' নং ওয়ার্ডে সরানো হয়েছে');}
+function owGroups(){var g={};D.owv.forEach(function(e){var key=e.v+'|'+e.w+'|'+e.k;if(!g[key])g[key]={v:e.v,w:e.w,k:e.k,n:0};g[key].n++;});
+ return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return a.v.localeCompare(b.v,'bn')||(a.k=='voters'?-1:1)});}
+function owHtml(){var G=owGroups();return '<div class="card" style="border:2px solid #d97706"><b>🚚 অন্য ওয়ার্ডে সরানো ভোটার ('+bn(D.owv.length)+' জন)</b><div class="meta" style="margin:4px 0 8px">এরা এই ১ নং ওয়ার্ডের কোনো তালিকা, গণনা, স্লিপ বা প্রিন্টে আসে না। ভুল করে সরে গেলে "↩ ফেরত আনুন" চাপুন।</div>'
+ +G.map(function(g,i){return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding:6px 0;border-top:1px solid var(--br)"><span style="flex:1"><b>'+esc(g.v)+'</b> — '+(g.k=='voters'?'পুরুষ':'মহিলা')+' ভোটার · '+esc(g.w)+' নং ওয়ার্ড · <b>'+bn(g.n)+'</b> জন</span><button class="btn s" onclick="owBack('+i+')">↩ ফেরত আনুন</button><button class="btn s" onclick="owDel('+i+')">🗑 চিরতরে মুছুন</button></div>'}).join('')
+ +'<div class="row" style="margin-top:8px"><button class="btn s" onclick="OWP=false;redraw()">বন্ধ করুন</button></div></div>';}
+function owSame(e,g){return e.v==g.v&&e.w==g.w&&e.k==g.k;}
+function owBack(i){var g=owGroups()[i];if(!g)return;var ent=D.owv.filter(function(e){return owSame(e,g)}).sort(function(a,b){return a.i-b.i});
+ ent.forEach(function(e){var a=D[e.k];if(e.i>=a.length)a.push(e.x);else a.splice(e.i,0,e.x);});
+ D.owv=D.owv.filter(function(e){return !owSame(e,g)});HGC=null;save();draw();}
+function owDel(i){var g=owGroups()[i];if(!g)return;if(!confirm('"'+g.v+'" ('+(g.k=='voters'?'পুরুষ':'মহিলা')+', '+g.w+' নং ওয়ার্ড) এর '+bn(g.n)+' জন ভোটারকে চিরতরে মুছে ফেলবেন? এটা আর ফেরত আনা যাবে না।'))return;
+ D.owv=D.owv.filter(function(e){return !owSame(e,g)});save();draw();}
+function hgUi(){if(tab=='home'&&typeof gsUp=='function')gsUp();else if(tab=='report')redraw();}
+function hgRe(){HGC=null;ppRefresh();hsRe();hgUi();}
+function hgKeys(g){if(g.gid)return [g.gid];var A=ppAll(),o={},r=[];g.m.concat(g.f).forEach(function(x){var u=A.idn[x.id];if(u&&!o[u.k]){o[u.k]=1;r.push(u.k);}});return r;}
+function hgMk(g){var ks=hgKeys(g);if(!ks.length)return;var all=ks.every(function(k){return PPGM[k]});ks.forEach(function(k){if(all)delete PPGM[k];else PPGM[k]=1;});}
+function hgOn(g){var ks=hgKeys(g);return ks.length&&ks.every(function(k){return PPGM[k]});}
+function hgUn(g){if(!g||!g.gid)return;if(!confirm('এই গ্রুপটি খুলে ফেলবেন? (বাড়ি বা ভোটারের তথ্য মুছবে না)'))return;D.hgrp=D.hgrp.filter(function(x){return x.id!=g.gid});HGC=null;save();hgRe();}
+function hgBar(){return ppGmBar();}
+function gsGM(i){var g=GH[i];if(!g)return;hgMk(g);gsUp();}
+function gsUn(i){hgUn(GH[i]);}
+function rpGM(i){var g=RPG[i];if(!g)return;hgMk(g);redraw();}
+function rpUn(i){hgUn(RPG[i]);}
+function hsRe(){if(document.getElementById('hs_l')){HSG=hsGroups();hsRef();}}
 function ppIn(v){PPQ=v;ppHouses();}
 function ppView(){var vs={};allV().forEach(function(x){if(!x.dead){var v=dvil(x);vs[v]=(vs[v]||0)+1}});
  var vo=Object.keys(vs).sort(function(a,b){return a.localeCompare(b,'bn')}).map(function(v){return '<option value="'+esc(v)+'"'+(v==PPV?' selected':'')+'>'+esc(v)+' ('+bn(vs[v])+')</option>'}).join('');
@@ -660,7 +729,7 @@ function gsV(x,k){var m=[];
  if(x.loc)m.push('লোকেশন: '+H(x.loc));
  var tg=x.status?'<span class="tag'+(x.status=='দোদুল্যমান'?' w':'')+'">'+esc(x.status)+'</span> ':'';
  return '<div class="card item'+(x.dead?' dead':'')+'"><div><h3>'+H(x.title)+' '+tg+(x.dead?'<span class="tag dd">মৃত</span> ':'')+(x.sl?'<span class="sl">ক্রমিক নং <b>'+H(x.sl)+'</b></span>':'')+'</h3><div class="meta">'+m.join('<br>')+'</div></div><div class="acts">'+slipBtn(x)+'<button class="btn s" onclick="gsOpen(\''+k+'\',\''+x.id+'\')">খুলুন</button></div></div>';}
-function gsH(g,i){return '<div class="card item"><div><h3>'+H(g.name)+'</h3><div class="meta">গ্রাম: '+H(g.vil)+'<br>পুরুষ '+bn(g.m.length)+' · মহিলা '+bn(g.f.length)+' · মোট <b>'+bn(g.m.length+g.f.length)+'</b> জন ভোটার</div></div><div class="acts"><button class="btn s" onclick="gsOpenH('+i+')">বাড়ির রিপোর্ট</button></div></div>';}
+function gsH(g,i){return '<div class="card item"><div><h3>'+H(g.name)+'</h3><div class="meta">গ্রাম: '+H(g.vil)+'<br>পুরুষ '+bn(g.m.length)+' · মহিলা '+bn(g.f.length)+' · মোট <b>'+bn(g.m.length+g.f.length)+'</b> জন ভোটার</div></div><div class="acts"><button class="btn s" onclick="gsOpenH('+i+')">বাড়ির রিপোর্ট</button> <button class="btn'+(hgOn(g)?'':' s')+'" title="গ্রুপ করার জন্য চিহ্নিত করুন" onclick="gsGM('+i+')">🔗'+(hgOn(g)?'✓':'')+'</button>'+(g.gid?' <button class="btn s" title="গ্রুপ খুলুন" onclick="gsUn('+i+')">🔓</button>':'')+'</div></div>';}
 function gsSec(t,a,k,fn){
  var h='<h2>'+t+' ('+bn(a.length)+')</h2>';
  if(!a.length)return h+'<div class="empty" style="padding:10px">কিছু পাওয়া যায়নি</div>';
@@ -674,10 +743,10 @@ function gsHtml(){
  gsMd='';
  GSM=m.concat(f).map(function(x){return x.id});bnr=gsAllBar(GSM.length>1?GSM.length:0);
  if(gsNum()&&(m.length+f.length)){var al=mA.length+fA.length;gsMd=al==1?'one':'verify';}
- GH=gsNum()?[]:rpGroups().filter(function(g){var t=g.name+' '+g.vil;return t.toLowerCase().indexOf(ql)>-1||sn(t).indexOf(sq)>-1;});
+ GH=gsNum()?[]:rpGroupsG().filter(function(g){var t=(g.disp||g.name)+' '+g.vil;return t.toLowerCase().indexOf(ql)>-1||sn(t).indexOf(sq)>-1;});
  return bnr+gsSec('পুরুষ ভোটার',m,'m',function(x){return gsCk(x,'voters')})
   +gsSec('মহিলা ভোটার',f,'f',function(x){return gsCk(x,'fvoters')})
-  +gsSec('বাড়ির তথ্য',GH,'h',gsH)
+  +(GH.length?hgBar():'')+gsSec('বাড়ির তথ্য',GH,'h',gsH)
   +'<div class="meta" style="margin:8px 2px 10px;padding:8px 10px;border:1px solid var(--br);border-radius:10px;background:var(--card)">ফলাফল: পুরুষ ভোটার <b>'+bn(m.length)+'</b> · মহিলা ভোটার <b>'+bn(f.length)+'</b> · বাড়ি <b>'+bn(GH.length)+'</b></div>';}
 function gsOpen(k,id){var x=findV(id);go(k);q=x?(lt(x.vno||'')||x.title||''):'';draw();}
 /* ===== বাড়ির নাম সাজেশন: লিখলেই মিল থাকা বাড়িগুলো দেখাবে, ক্লিক করলে ওই বাড়ির সব ভোটার স্লিপের জন্য বাছাই হবে ===== */
@@ -685,7 +754,7 @@ function gsHArr(g){return (GSG=='f'?[]:g.m).concat(GSG=='m'?[]:g.f).filter(funct
 function gsHouseSug(){if(!(q||'').trim()||gsTok()||gsNum()||!GH||!GH.length)return '';
  var h='<div class="card" style="margin:6px 0"><div class="meta" style="margin-bottom:6px"><b>🏠 বাড়ির নাম সাজেশন ('+bn(GH.length)+' টি)</b> — বাড়িতে ক্লিক করলে ওই বাড়ির সব ভোটার স্লিপের জন্য বাছাই হবে। আবার ক্লিক করলে বাদ যাবে।</div><div style="display:flex;gap:6px;flex-wrap:wrap">';
  GH.slice(0,30).forEach(function(g,i){var a=gsHArr(g);if(!a.length)return;var n=a.filter(function(x){return GST.indexOf(x.id)>-1}).length,all=n==a.length;
-  h+='<button class="btn'+(all?'':' s')+'" style="text-align:left;line-height:1.35" onclick="gsHT('+i+')">'+(all?'✓ ':(n?'◐ ':''))+H(g.name)+'<br><span style="font-size:12px;font-weight:400">'+H(g.vil)+' · '+bn(a.length)+' জন'+(n&&!all?' ('+bn(n)+' জন বাছাই)':'')+'</span></button>';});
+  h+='<button class="btn'+(all?'':' s')+'" style="text-align:left;line-height:1.35" onclick="gsHT('+i+')">'+(all?'✓ ':(n?'◐ ':''))+(g.gid?'➕ ':'')+H(g.name)+'<br><span style="font-size:12px;font-weight:400">'+(g.gid?'🔗 '+H(g.disp)+'<br>':'')+H(g.vil)+' · '+bn(a.length)+' জন'+(n&&!all?' ('+bn(n)+' জন বাছাই)':'')+'</span></button>';});
  if(GH.length>30)h+='<div class="meta" style="align-self:center">আরও '+bn(GH.length-30)+' টি বাড়ি আছে — নাম আরও লিখে খুঁজুন</div>';
  return h+'</div></div>';}
 function gsHT(i){var g=GH[i];if(!g)return;var a=gsHArr(g),ids={};a.forEach(function(x){ids[x.id]=1});
@@ -731,22 +800,21 @@ function cfgReset(){if(!confirm('নাম, মার্কা, ছবি, ভ�
 /* ===== বাড়ি অনুযায়ী ভোটার স্লিপ ===== */
 var HSV='',HSQ='',HSS={},HSG=[];
 function hkey(x){return sn(nf(x,'বাড়ী/পাড়া')).replace(/[,.।()]/g,' ').replace(/\s+/g,' ').trim();}
-function hsGroups(){var m={};if(!HSV)return [];
- allV().forEach(function(x){if(x.dead||dvil(x)!=HSV)return;var k=hkey(x),raw=nf(x,'বাড়ী/পাড়া').trim(),g=m[k];
-  if(!g)g=m[k]={k:k,names:{},list:[]};g.names[raw]=(g.names[raw]||0)+1;g.list.push(x);});
- return Object.keys(m).map(function(k){var g=m[k],best='',bc=0;for(var n in g.names)if(g.names[n]>bc){bc=g.names[n];best=n;}g.label=best||'(বাড়ির নাম লেখা নেই)';return g;})
-  .sort(function(a,b){return a.label.localeCompare(b.label,'bn')});}
-function hsVis(){var q=sn(HSQ).trim();return HSG.filter(function(g){return !q||sn(g.label).indexOf(q)>-1});}
+function hsGroups(){if(!HSV)return [];return ppAll().vm[HSV]||[];}
+function hsMt(g,q){return !q||g.mem.some(function(h){return sn(h.label).indexOf(q)>-1})||(g.hl&&sn(g.hl).indexOf(q)>-1);}
+function hsVis(){var q=sn(HSQ).trim();return HSG.filter(function(g){return hsMt(g,q)});}
 function hsList(){if(!HSV)return '<div class="sub" style="padding:10px">আগে গ্রাম বাছুন</div>';
  var v=hsVis();if(!v.length)return '<div class="sub" style="padding:10px">কোনো বাড়ি পাওয়া যায়নি</div>';
- return v.slice(0,200).map(function(g){var i=HSG.indexOf(g);return '<label class="hsr"><input type="checkbox" '+(HSS[g.k]?'checked ':'')+'onchange="hsTog('+i+',this.checked)" style="width:auto"> <span style="flex:1">'+esc(g.label)+' <b>('+bn(g.list.length)+')</b></span></label>';}).join('')+(v.length>200?'<div class="sub" style="padding:8px">আরও '+bn(v.length-200)+'টি বাড়ি আছে — নাম লিখে খুঁজুন</div>':'');}
+ return v.slice(0,200).map(function(g){var i=HSG.indexOf(g);return '<label class="hsr"><input type="checkbox" '+(HSS[g.k]?'checked ':'')+'onchange="hsTog('+i+',this.checked)" style="width:auto"> <span style="flex:1">'+(g.gid?'➕ ':'')+esc(g.label)+' <b>('+bn(g.list.length)+')</b>'+(g.gid?' <span class="tag" style="background:#fde68a;color:#78350f">🔗 গ্রুপ — '+bn(g.mem.length)+'টি বাড়ি: '+esc(g.disp)+'</span>':'')+'</span><button type="button" class="btn'+(PPGM[g.k]?'':' s')+'" title="গ্রুপ করার জন্য চিহ্নিত করুন" onclick="event.preventDefault();hsGM('+i+')">🔗'+(PPGM[g.k]?'✓':'')+'</button>'+(g.gid?'<button type="button" class="btn s" title="গ্রুপ খুলুন" onclick="event.preventDefault();hsUn('+i+')">🔓</button>':'')+'</label>';}).join('')+(v.length>200?'<div class="sub" style="padding:8px">আরও '+bn(v.length-200)+'টি বাড়ি আছে — নাম লিখে খুঁজুন</div>':'');}
 function hsInfo(){var h=0,n=0;HSG.forEach(function(g){if(HSS[g.k]){h++;n+=g.list.length;}});var e=document.getElementById('hs_i');if(e)e.textContent=h?('নির্বাচিত: '+bn(h)+'টি বাড়ি · '+bn(n)+' জন ভোটার (স্লিপ '+bn(n)+'টি)'):'কোনো বাড়ি বাছা হয়নি';}
-function hsRef(){var e=document.getElementById('hs_l');if(e)e.innerHTML=hsList();hsInfo();}
+function hsRef(){var e=document.getElementById('hs_l');if(e)e.innerHTML=hsList();var b=document.getElementById('hs_gm');if(b)b.innerHTML=ppGmBar();hsInfo();}
+function hsGM(i){var g=HSG[i];if(!g)return;if(PPGM[g.k])delete PPGM[g.k];else PPGM[g.k]=1;hsRef();}
+function hsUn(i){PPG=HSG;ppUngrp(i);}
 function hsVil(v){HSV=v;HSQ='';HSS={};HSG=hsGroups();var q=document.getElementById('hs_q');if(q)q.value='';hsRef();}
 function hsSearch(v){HSQ=v;hsRef();hsDd();}
 function hsDd(){var d=document.getElementById('hs_d');if(!d)return;
  if(!HSV){d.innerHTML='<div class="hsd-n">আগে গ্রাম বাছুন</div>';d.style.display='block';return;}
- var q=sn(HSQ).trim(),v=HSG.filter(function(g){return !q||sn(g.label).indexOf(q)>-1});
+ var q=sn(HSQ).trim(),v=HSG.filter(function(g){return hsMt(g,q)});
  v.sort(function(a,b){var pa=q&&sn(a.label).indexOf(q)==0?0:1,pb=q&&sn(b.label).indexOf(q)==0?0:1;return pa-pb||a.label.localeCompare(b.label,'bn')});
  if(!v.length){d.innerHTML='<div class="hsd-n">কোনো বাড়ি পাওয়া যায়নি</div>';d.style.display='block';return;}
  d.innerHTML=v.slice(0,40).map(function(g){return '<div class="hsd-i" onmousedown="event.preventDefault();hsPick('+HSG.indexOf(g)+')"><span>'+(HSS[g.k]?'✅ ':'')+esc(g.label)+'</span><b>('+bn(g.list.length)+')</b></div>';}).join('')+(v.length>40?'<div class="hsd-n">আরও '+bn(v.length-40)+'টি — আরও লিখে খুঁজুন</div>':'');
@@ -763,7 +831,7 @@ function hsBox(){var vs={};allV().forEach(function(x){if(!x.dead)vs[dvil(x)]=1})
  HSG=hsGroups();
  return '<div class="card"><b>🏠 বাড়ি অনুযায়ী ভোটার স্লিপ প্রিন্ট</b><div class="row" style="margin-top:8px"><select id="hs_v" onchange="hsVil(this.value)"><option value="">— গ্রাম বাছুন —</option>'+vo+'</select></div>'
  +'<div style="position:relative;margin-top:6px"><input id="hs_q" type="search" autocomplete="off" placeholder="বাড়ির নাম লিখে খুঁজুন (যেমন: চৌকিদার)" value="'+esc(HSQ)+'" oninput="hsSearch(this.value)" onfocus="hsDd()" onblur="setTimeout(hsDdHide,150)" onkeydown="hsKey(event)" style="width:100%"><div id="hs_d" class="hsdd" style="display:none"></div></div>'
- +'<div id="hs_l">'+hsList()+'</div>'
+ +'<div id="hs_l">'+hsList()+'</div><div id="hs_gm">'+ppGmBar()+'</div>'
  +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn s" onclick="hsAll(true)">সব বাছুন</button><button class="btn s" onclick="hsAll(false)">বাছাই মুছুন</button></div>'
  +'<div class="sub" id="hs_i" style="margin:8px 0"></div><button class="btn" onclick="hsPrint()">🎫 বাড়ির স্লিপ দেখুন / প্রিন্ট</button> <button class="btn s" onclick="hsPlan()">🗓 প্রিন্ট প্ল্যানে যোগ</button></div>';}
 /* ===== মোবাইল নং আছে এমন ভোটারদের তালিকা প্রিন্ট ===== */
@@ -862,7 +930,7 @@ function vTbl(a,tot){
   var hs=nf(x,'বাড়ী/পাড়া'),mb=String(x.mobile||'').trim();
   var mc=mb?'<a href="tel:'+esc(mb.replace(/[^0-9+]/g,''))+'" style="color:inherit;font-weight:700">'+H(mb)+'</a>'
    :(x.dead?'':'<div class="mob" style="margin:0;flex-wrap:nowrap"><input type="tel" inputmode="numeric" autocomplete="off" id="m_'+x.id+'" placeholder="মোবাইল নং" onkeydown="if(event.key==\'Enter\')qm(\''+x.id+'\')" style="min-width:118px;width:128px;flex:none"><button class="btn s" onclick="qm(\''+x.id+'\')">✓</button><button class="btn s" onclick="pk(\''+x.id+'\')">☎️</button></div>');
-  return '<tr class="'+(x.dead?'dd0 ':'')+(isAb(x)&&tab!='ab'?'ab':'')+'"><td class="n">'+bn(i+1)+'</td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr"><span class="nm">'+H(x.title)+'</span>'+(x.dead?' <span class="tag dd">মৃত</span>':'')+(tab=='ab'?'':abTag(x))+'</td><td class="wr">'+H(nf(x,'পিতা'))+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+dck(x)+'</td><td class="ck">'+ldck(x)+'</td><td class="ac"><button class="btn s" title="সম্পাদনা" onclick="ed(\''+x.id+'\')">✎</button></td></tr>';
+  return '<tr class="'+(x.dead?'dd0 ':'')+(isAb(x)&&tab!='ab'?'ab':'')+'"><td class="n">'+bn(i+1)+'</td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr">'+hgSig(x)+'<span class="nm">'+H(x.title)+'</span>'+(x.dead?' <span class="tag dd">মৃত</span>':'')+(tab=='ab'?'':abTag(x))+'</td><td class="wr">'+H(nf(x,'পিতা'))+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+dck(x)+'</td><td class="ck">'+ldck(x)+'</td><td class="ac"><button class="btn s" title="সম্পাদনা" onclick="ed(\''+x.id+'\')">✎</button></td></tr>';
  }).join('')+'</table></div>'+moreBtn(tot);}
 function lTbl(a,tot){
  var vm={},mm={};D.voters.forEach(function(v){var o={v:v,g:'পুরুষ'};if(v.vno)vm[lt(v.vno)]=o;if(v.mobile)mm[v.mobile]=o;});
@@ -1102,8 +1170,12 @@ function rpGroups(){
  });
  return ks.map(function(k){var g=G[k],b='',n=-1;for(var p in g.vr)if(g.vr[p]>n){n=g.vr[p];b=p;}g.name=rpFin(b);g.dv=gnm(g.vil);return g;});
 }
+function rpGroupsG(){var gs=rpGroups();if(!(D.hgrp&&D.hgrp.length))return gs;var A=ppAll(),mg={},out=[];
+ gs.forEach(function(g){var gid='',u=null;g.m.concat(g.f).some(function(x){var y=A.idn[x.id];if(y&&y.gid){gid=y.gid;u=y;return true;}return false;});
+  if(!gid){out.push(g);return;}var M=mg[gid];if(!M){M=mg[gid]={key:'G:'+gid,vil:u.v,vr:{},m:[],f:[],name:u.label,disp:u.disp,gid:gid,dv:gnm(u.v)};out.push(M);}
+  for(var p in g.vr)M.vr[p]=(M.vr[p]||0)+g.vr[p];M.m=M.m.concat(g.m);M.f=M.f.concat(g.f);});return out;}
 function rpFilter(){
- var all=rpGroups();RPALL={};all.forEach(function(g){RPALL[g.key]=g});var qq=q.trim().toLowerCase(),a=all.filter(function(g){
+ var all=rpGroupsG();RPALL={};all.forEach(function(g){RPALL[g.key]=g});var qq=q.trim().toLowerCase(),a=all.filter(function(g){
   if(vf&&g.dv!=vf)return false;
   return !qq||((g.name+' '+g.vil).toLowerCase().indexOf(qq)>-1||sn(g.name+' '+g.vil).indexOf(sn(qq))>-1);});
  var tt=function(g){return g.m.length+g.f.length};
@@ -1115,8 +1187,8 @@ function rpFilter(){
  return a;
 }
 function rpView(){
- var vc={};rpGroups().forEach(function(g){vc[g.dv]=(vc[g.dv]||0)+g.m.length+g.f.length});
- var h=slg()+'<div class="row"><input placeholder="বাড়ি বা গ্রামের নাম খুঁজুন..." value="'+esc(q)+'" oninput="q=this.value;lim=100;rpOpen=\'\';redraw()">';
+ var vc={};rpGroupsG().forEach(function(g){vc[g.dv]=(vc[g.dv]||0)+g.m.length+g.f.length});
+ var h=slg()+hgBar()+'<div class="row"><input placeholder="বাড়ি বা গ্রামের নাম খুঁজুন..." value="'+esc(q)+'" oninput="q=this.value;lim=100;rpOpen=\'\';redraw()">';
  h+='<select onchange="vf=this.value;lim=100;rpOpen=\'\';redraw()"><option value="">সব গ্রাম</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(vf==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>';
  h+='<select onchange="rpSort=this.value;lim=100;redraw()">'+[['v','সাজানো: গ্রাম → বাড়ি'],['t','মোট ভোটার বেশি → কম'],['m','পুরুষ বেশি → কম'],['f','মহিলা বেশি → কম']].map(function(o){return '<option value="'+o[0]+'"'+(rpSort==o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
  h+='<button class="btn s" onclick="rpCsv()">⬇ CSV</button><button class="btn" onclick="rpSum()">🖨 সামারী প্রিন্ট</button><button class="btn" onclick="abSum()">🌍 প্রবাসী ভোটার তালিকা প্রিন্ট ('+bn(abN())+')</button></div>';
@@ -1143,7 +1215,7 @@ function rpItems(){
   h+='<div class="meta" style="margin:0 2px 6px">প্রতিটি বাড়ির বাঁ পাশের ঘরে টিক দিন (এক বা একাধিক), তারপর প্রিন্ট চাপুন।</div>';
   h+='<div class="twrap"><table class="rt"><tr><th class="ck"><input type="checkbox" id="rpall" title="সব নির্বাচন" '+(a.length&&a.every(function(g){return rsel[g.key]})?'checked':'')+' onclick="rpAll(this.checked)"></th><th>#</th><th>গ্রাম</th><th>বাড়ি</th><th class="n">পুরুষ</th><th class="n">মহিলা</th><th class="n">মোট</th></tr>';
  a.slice(0,lim).forEach(function(g,i){
-  h+='<tr class="hr" onclick="rpTog('+i+')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" '+(rsel[g.key]?'checked':'')+' onchange="rpSel('+i+',this.checked)"></td><td>'+bn(i+1)+'</td><td>'+esc(g.vil)+'</td><td>'+H(g.name)+' <button class="btn s" style="padding:2px 8px;font-size:13px" title="বাড়ির নাম সংশোধন" onclick="event.stopPropagation();rpEdit('+i+')">✏</button></td><td class="n">'+bn(g.m.length)+'</td><td class="n">'+bn(g.f.length)+'</td><td class="n"><b>'+bn(g.m.length+g.f.length)+'</b></td></tr>';
+  h+='<tr class="hr" onclick="rpTog('+i+')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" '+(rsel[g.key]?'checked':'')+' onchange="rpSel('+i+',this.checked)"></td><td>'+bn(i+1)+'</td><td>'+esc(g.vil)+'</td><td>'+H(g.name)+' <button class="btn s" style="padding:2px 8px;font-size:13px" title="বাড়ির নাম সংশোধন" onclick="event.stopPropagation();rpEdit('+i+')">✏</button> <button class="btn'+(hgOn(g)?'':' s')+'" style="padding:2px 8px;font-size:13px" title="গ্রুপ করার জন্য চিহ্নিত করুন" onclick="event.stopPropagation();rpGM('+i+')">🔗'+(hgOn(g)?'✓':'')+'</button>'+(g.gid?' <button class="btn s" style="padding:2px 8px;font-size:13px" title="গ্রুপ খুলুন" onclick="event.stopPropagation();rpUn('+i+')">🔓</button>':'')+'</td><td class="n">'+bn(g.m.length)+'</td><td class="n">'+bn(g.f.length)+'</td><td class="n"><b>'+bn(g.m.length+g.f.length)+'</b></td></tr>';
   if(rpOpen==g.key)h+='<tr class="dt"><td colspan="7"><div class="rp2"><div><h4>পুরুষ ভোটার ('+bn(g.m.length)+')</h4>'+rpTbl(g.m)+'</div><div><h4>মহিলা ভোটার ('+bn(g.f.length)+')</h4>'+rpTbl(g.f)+'</div></div></td></tr>';
  });
  h+='<tr class="tot"><td></td><td></td><td></td><td>সর্বমোট ('+bn(a.length)+'টি বাড়ি)</td><td class="n">'+bn(M)+'</td><td class="n">'+bn(F)+'</td><td class="n">'+bn(M+F)+'</td></tr></table></div>';
@@ -1170,7 +1242,7 @@ function rpSum(){var a=rpFilter();
  var v=document.getElementById('prv');if(!v){v=document.createElement('div');v.id='prv';document.body.appendChild(v);}
  v.innerHTML='<div class="tb"><button class="btn" onclick="window.print()">🖨 প্রিন্ট / PDF সেভ</button><button class="btn s" onclick="prClose()">✕ বন্ধ</button></div><div class="pg" id="prpg">'+body+'</div>';
  v.style.display='block';v.scrollTop=0;document.body.style.overflow='hidden';}
-function rpEdit(i){var g=RPG[i];if(!g)return;
+function rpEdit(i){var g=RPG[i];if(!g)return;if(g.gid){alert('এটি গ্রুপ করা বাড়ি। নাম সম্পাদনা করতে আগে প্রিন্ট প্ল্যান বা বাড়ির স্লিপ বক্স থেকে 🔓 দিয়ে গ্রুপ খুলুন।');return;}
  var nm2={};rpGroups().forEach(function(x){if(x.vil==g.vil&&x.key!=g.key)nm2[x.name]=1});
  var dl=Object.keys(nm2).sort(function(a,b){return a.localeCompare(b,'bn')}).map(function(o){return '<option value="'+esc(o)+'">'}).join('');
  var vs=Object.keys(g.vr).map(function(p){return esc(p)+' ('+bn(g.vr[p])+')'}).join(' · ');
