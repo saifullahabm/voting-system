@@ -225,7 +225,7 @@ try{var r=localStorage.getItem('eld');if(r){var p=JSON.parse(r);for(var k in D)i
 function lsg(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lss(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 var SVS={ok:lss('eld_probe','1'),dirty:+(lsg('eld_dirty')||0),fsh:null,fsst:'',tm:null};
-function save(){var ok=lss('eld',JSON.stringify(D));SVS.ok=ok;if(ok){lss('eld_t',String(Date.now()));SVS.dirty++;lss('eld_dirty',String(SVS.dirty));}svUi();fsQ();}
+function save(){ppInv();var ok=lss('eld',JSON.stringify(D));SVS.ok=ok;if(ok){lss('eld_t',String(Date.now()));SVS.dirty++;lss('eld_dirty',String(SVS.dirty));}svUi();fsQ();}
 /* ---- ব্যাকআপ ফাইল ও অটো-সেভ ---- */
 function bkPack(){return JSON.stringify({app:'eld',ver:2,saved:new Date().toISOString(),t:Date.now(),data:D});}
 function bkDl(){var b=new Blob([bkPack()],{type:'application/json'}),l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='election-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();SVS.dirty=0;lss('eld_dirty','0');svUi();}
@@ -296,14 +296,16 @@ function today(){return new Date().toISOString().slice(0,10);}
 function hre(){if(!q)return null;var t='';for(var i=0;i<q.length;i++){var c=q[i],d='0123456789'.indexOf(c);if(d<0)d='০১২৩৪৫৬৭৮৯'.indexOf(c);t+=d>-1?'['+d+'০১২৩৪৫৬৭৮৯'[d]+']':c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}try{return new RegExp(t,'gi')}catch(e){return null}}
 function H(t){t=String(t==null?'':t);var r=hre();if(!r)return esc(t);var o='',l=0,m;r.lastIndex=0;while((m=r.exec(t))){if(!m[0]){r.lastIndex++;continue}o+=esc(t.slice(l,m.index))+'<mark class="hl">'+esc(m[0])+'</mark>';l=m.index+m[0].length;}return o+esc(t.slice(l));}
 function allV(){return D.voters.concat(D.fvoters||[])}
-function findV(id){return allV().filter(function(x){return x.id==id})[0]}
+var FVM=null,PPAC=null,PPMM=null;
+function ppInv(){FVM=null;PPAC=null;PPMM=null;HGC=null;}
+function findV(id){if(!FVM){FVM={};allV().forEach(function(x){FVM[x.id]=x});}var x=FVM[id];if(x)return x;return allV().filter(function(y){return y.id==id})[0];}
 /* বানান-নিরপেক্ষ সার্চ: ি/ী, ু/ূ, ন/ণ, স/শ/ষ, ড়/ড, য়/য ইত্যাদি এক ধরা হয় */
 function sn(s){return String(s==null?'':s).toLowerCase().replace(/\u09dc/g,'\u09a1').replace(/\u09dd/g,'\u09a2').replace(/\u09df/g,'\u09af').replace(/[\u200c\u200d\u09bc\u0981]/g,'').replace(/\u09c0/g,'\u09bf').replace(/\u09c2/g,'\u09c1').replace(/\u09a3/g,'\u09a8').replace(/[\u09b6\u09b7]/g,'\u09b8').replace(/\u09ce/g,'\u09a4').replace(/\s+/g,' ');}
 function lt(n){return String(n==null?'':n).replace(/[০-৯]/g,function(d){return '০১২৩৪৫৬৭৮৯'.indexOf(d)})}
 function bn(n){return String(n==null?'':n);}
 function nav(){document.getElementById('nav').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]==tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(isV(t[0])?' ('+bn(D[t[0]].length)+')':'')+(t[0]=='dead'?' ('+bn(dl().length)+')':'')+(t[0]=='pplan'?' ('+bn(ppPend())+')':'')+(t[0]=='ab'?' ('+bn(abN())+')':'')+'</button>'}).join('');}
 function go(t){tab=t;edit=null;q='';flt='';vf='';mf='';df='';sf='';lim=100;delId=null;draw();}
-function draw(){HGC=null;nav();var a=document.getElementById('app');a.innerHTML=tab=='home'?home():tab=='plan'?planView():tab=='pplan'?ppView():tab=='mob'?mView():tab=='report'?rpView():tab=='dead'?dView():tab=='ab'?abView():list(tab);window.scrollTo(0,0);rpUi();vcUi();gsDock();if(tab=='pplan')ppInit();}
+function draw(){ppInv();nav();var a=document.getElementById('app');a.innerHTML=tab=='home'?home():tab=='plan'?planView():tab=='pplan'?ppView():tab=='mob'?mView():tab=='report'?rpView():tab=='dead'?dView():tab=='ab'?abView():list(tab);window.scrollTo(0,0);rpUi();vcUi();gsDock();if(tab=='pplan')ppInit();}
 function stat(n,l,a){return '<div class="stat"'+(a?' onclick="'+a+'" role="button" tabindex="0" onkeydown="if(event.key==\'Enter\')'+a+'" style="cursor:pointer"':'')+'><b>'+bn(n)+'</b><span>'+l+(a?' ›':'')+'</span></div>';}
 function stGo(t,o){go(t);o=o||{};if(o.q)q=o.q;if(o.flt)flt=o.flt;if(o.mf)mf=o.mf;if(o.df)df=o.df;draw();}
 function stK(t,k){stGo(t,k=='mob'?{mf:'y'}:{flt:'সমর্থক',df:'l'});}
@@ -416,7 +418,7 @@ function gsTray(){if(!GST.length)return '';
 /* ===== প্রিন্ট প্ল্যান: যোগ → অপেক্ষমান → প্রিন্ট → কমপ্লিট (আগে পুরুষ, তারপর মহিলা; ক্রমিক নং অনুসারে) ===== */
 var PPRUN=[],PPQ='';
 function ppSl(x){return parseInt(lt(x.sl==null?'':x.sl),10)||0}
-function ppMale(x){return D.voters.indexOf(x)>-1}
+function ppMale(x){if(!PPMM){PPMM={};D.voters.forEach(function(v){PPMM[v.id]=1});}return !!PPMM[x.id];}
 function ppFind(id){return D.pplan.filter(function(p){return p.id==id})[0]}
 function ppRows(done){return D.pplan.filter(function(p){return !!p.done==!!done}).map(function(p){var x=findV(p.id);return x?{p:p,x:x,m:ppMale(x)}:null}).filter(Boolean)
  .sort(function(a,b){return a.m!=b.m?(a.m?-1:1):ppSl(a.x)-ppSl(b.x)});}
@@ -519,7 +521,8 @@ function ppLists(){var p=ppRows(false),d=ppRows(true);
  +ppReBox()+'<details style="margin-top:8px"'+(PPDO?' open':'')+' ontoggle="PPDO=this.open"><summary style="cursor:pointer;font-weight:700">কমপ্লিট ভোটারদের পূর্ণ তালিকা ('+bn(d.length)+' জন)</summary>'
  +(d.length?'<div class="row" style="justify-content:flex-end;margin:6px 0"><button class="btn s" onclick="ppClearDone()">🗑 কমপ্লিটগুলো তালিকা থেকে মুছুন</button></div>':'')+ppBar(d,true)+ppTbl(d,true,false)+'</details></div>';}
 /* ---- বাড়ি অনুযায়ী যোগ করার অংশ ---- */
-function ppAll(){var m={},vm={},idn={},km={},gm=ppGrpMap();
+function ppAll(){if(!PPAC)PPAC=ppAllRaw();return PPAC;}
+function ppAllRaw(){var m={},vm={},idn={},km={},gm=ppGrpMap();
  allV().forEach(function(x){if(x.dead)return;var v=dvil(x),raw=nf(x,'বাড়ী/পাড়া').trim(),k=hkey(x)+'|'+v,g=m[k];if(!g){g=m[k]={k:k,v:v,names:{},list:[]};(vm[v]=vm[v]||[]).push(g);}g.names[raw]=(g.names[raw]||0)+1;g.list.push(x);});
  var srt=function(a,b){var ma=ppMale(a),mb=ppMale(b);return ma!=mb?(ma?-1:1):ppSl(a)-ppSl(b)},cmp=function(a,b){return a.label.localeCompare(b.label,'bn')||(a.k<b.k?-1:1)};
  Object.keys(vm).forEach(function(v){vm[v].forEach(function(g){var best='',bc=0;for(var n in g.names)if(g.names[n]>bc){bc=g.names[n];best=n;}g.label=best||'(বাড়ির নাম লেখা নেই)';g.list.sort(srt);g.mem=[g];g.mk=[g.k];g.disp=g.label;});});
