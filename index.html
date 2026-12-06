@@ -319,19 +319,17 @@ function home(){
  h+=hsBox();h+='<h2>অসমাপ্ত কাজ</h2>';
  h+=pend.length?pend.map(function(x){return '<div class="card"><h3 style="margin:0">'+esc(x.title)+'</h3><div class="meta">'+esc(x.date||'')+(x.leader?' · '+esc(x.leader):'')+'</div></div>'}).join(''):'<div class="empty">কোনো অসমাপ্ত কাজ নেই</div>';
  h+=cfgForm();h+='<h2>ব্যাকআপ</h2><div class="card"><div class="row" style="margin-top:8px"><button class="btn" onclick="bkDl()">⬇ ব্যাকআপ ফাইল ডাউনলোড</button><button class="btn" onclick="bkPick()">⬆ ফাইল থেকে ফেরান</button><button class="btn s" onclick="bk()">ব্যাকআপ দেখান</button><button class="btn" onclick="rs()">ব্যাকআপ থেকে ফেরান</button></div><textarea id="bkt" style="min-height:130px" placeholder="নিয়মিত ‘ব্যাকআপ ফাইল ডাউনলোড’ করে রাখুন এবং নতুন ফাইলে ‘ফাইল থেকে ফেরান’ দিয়ে তথ্য ফিরিয়ে আনুন।&#10;&#10;এখানে ব্যাকআপ লেখা আসবে বা পেস্ট করুন"></textarea></div>';
+ h+=owBox();
  return h;
 }
 function bk(){var t=document.getElementById('bkt');t.value=JSON.stringify(D);t.select();}
 function rs(){var t=document.getElementById('bkt');try{var p=JSON.parse(t.value);for(var k in D)D[k]=p[k]||(k=='hmap'?{}:[]);save();draw();}catch(e){t.value='';t.placeholder='ব্যাকআপটি সঠিক নয়';}}
 function list(k){
  var s=S[k],h='',sel=s.f.filter(function(f){return f[2]=='select'})[0];
- if(isV(k)&&OWP&&D.owv.length)h+=owHtml();
  h+='<div class="row"><input id="qs" placeholder="খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ)" value="'+esc(q)+'" oninput="q=this.value;lim=100;redraw()">';
  if(sel)h+='<select onchange="flt=this.value;lim=100;redraw()"><option value="">সব '+sel[1]+'</option>'+sel[3].map(function(o){return '<option'+(flt==o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>';
  if(isV(k)){var vc={};D[k].forEach(function(x){vc[wg(x.ward)]=(vc[wg(x.ward)]||0)+1});
  h+='<select onchange="vf=this.value;sf=\'\';lim=100;draw()"><option value="">সব গ্রাম/এলাকা ('+bn(D[k].length)+')</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(vf==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>';
- if(vf)h+='<button class="btn s" title="এই গ্রামের ভোটার অন্য ওয়ার্ডের হলে এখান থেকে সরিয়ে রাখুন" onclick="owMove()">🚚 এই '+(k=='voters'?'পুরুষ':'মহিলা')+' তালিকার ভোটার অন্য ওয়ার্ডের — সরান</button>';
- if(D.owv&&D.owv.length)h+='<button class="btn s" onclick="OWP=!OWP;draw()">↩ সরানো ভোটার ('+bn(D.owv.length)+')</button>';
  h+='<select onchange="mf=this.value;lim=100;redraw()"><option value="">মোবাইল: সব</option><option value="y"'+(mf=='y'?' selected':'')+'>মোবাইল আছে</option><option value="n"'+(mf=='n'?' selected':'')+'>মোবাইল নেই</option></select>';h+='<select onchange="df=this.value;lim=100;redraw()"><option value="">জীবিত + মৃত</option><option value="l"'+(df=='l'?' selected':'')+'>শুধু জীবিত</option><option value="d"'+(df=='d'?' selected':'')+'>শুধু মৃত</option></select>';}
  if(isV(k))h+='<button class="btn s" onclick="vdet=!vdet;draw()">'+(vdet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন')+'</button>';
   if(isV(k))h+='<button class="btn s" onclick="openImp()">📥 কন্টাক্ট ইমপোর্ট</button>';
@@ -382,16 +380,13 @@ var GFs='',GFv='',GFm='',GFd='';
 (function(){var st=document.createElement('style');st.textContent=''+'.hsdd{position:absolute;left:0;right:0;top:100%;z-index:50;margin-top:4px;max-height:280px;overflow:auto;background:var(--card);border:2px solid var(--ac);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25)}.hsd-i{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--br);font-size:16px}.hsd-i:hover,.hsd-i:active{background:var(--ac2)}.hsd-i b{white-space:nowrap}.hsd-n{padding:10px 14px;color:var(--mu)}'+'#pp_q#pp_q{background:#fff1a8!important;color:#1a1400!important;border:3px solid #e08a00!important;box-shadow:0 0 0 4px rgba(245,158,11,.30)!important}#pp_q#pp_q::placeholder{color:#7a5a00!important;opacity:1}'+'.pph{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--br);border-radius:12px;margin:6px 0;background:var(--card)}.pph:hover{background:var(--ac2)}'+'.ppgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.ppl,.ppr{max-height:calc(100vh - 150px);overflow:auto}.ppl{margin:0}.ppr .card:first-child{margin-top:0}@media(max-width:900px){.ppgrid{grid-template-columns:1fr}.ppl,.ppr{max-height:none}}.hno{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 6px;border-radius:10px;background:var(--ac);color:#fff;font-weight:800;font-size:15px}.hno.s{min-width:0;height:auto;padding:1px 7px;font-size:13px;border-radius:8px}'+'@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hno{color:#06251a}}'+'table.gst{counter-reset:gsr}table.gst td.gsi{counter-increment:gsr}table.gst td.gsi::before{content:counter(gsr,bengali)}table.gst tr.gsv td:first-child{box-shadow:inset 4px 0 0 var(--am)}#gq#gq{background:#fff1a8!important;color:#1a1400!important;border:3px solid #e08a00!important;box-shadow:0 0 0 4px rgba(245,158,11,.30),0 3px 10px rgba(224,138,0,.35)!important;caret-color:#b45309!important}#gq#gq::placeholder{color:#7a5a00!important;opacity:1}#gq#gq:focus{background:#ffe770!important;outline:none!important;box-shadow:0 0 0 5px rgba(245,158,11,.50),0 3px 12px rgba(224,138,0,.45)!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #gq#gq{background:#5c4600!important;color:#fff7d1!important;border-color:#fbbf24!important}:root:not([data-theme="light"]) #gq#gq::placeholder{color:#f3d98a!important}:root:not([data-theme="light"]) #gq#gq:focus{background:#715700!important}}';document.head.appendChild(st);})();
 function gsF(x){if(GFs&&x.status!=GFs)return false;if(GFv&&wg(x.ward)!=GFv)return false;if(GFm&&(GFm=='y')!=!!x.mobile)return false;if(GFd&&(GFd=='d')!=!!x.dead)return false;return true;}
 function gsFS(k,v){if(k=='s')GFs=v;else if(k=='v')GFv=v;else if(k=='m')GFm=v;else GFd=v;gsLim={m:10,f:10,h:10};gsUp();}
-function gsFilt(){var vc={},sel=S.voters.f.filter(function(f){return f[2]=='select'})[0],tot=0;
+function gsFilt(){var vc={},tot=0;
  D.voters.concat(D.fvoters||[]).forEach(function(x){vc[wg(x.ward)]=(vc[wg(x.ward)]||0)+1;tot++});
- return '<div class="row gsf" style="margin:4px 0">'
-  +'<select onchange="gsFS(\'s\',this.value)"><option value="">সব '+sel[1]+'</option>'+sel[3].map(function(o){return '<option'+(GFs==o?' selected':'')+'>'+o+'</option>'}).join('')+'</select>'
-  +'<select onchange="gsFS(\'v\',this.value)"><option value="">সব গ্রাম/এলাকা ('+bn(tot)+')</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(GFv==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>'
-  +'<select onchange="gsFS(\'m\',this.value)"><option value="">মোবাইল: সব</option><option value="y"'+(GFm=='y'?' selected':'')+'>মোবাইল আছে</option><option value="n"'+(GFm=='n'?' selected':'')+'>মোবাইল নেই</option></select>'
-  +'<select onchange="gsFS(\'d\',this.value)"><option value="">জীবিত + মৃত</option><option value="l"'+(GFd=='l'?' selected':'')+'>শুধু জীবিত</option><option value="d"'+(GFd=='d'?' selected':'')+'>শুধু মৃত</option></select>'
+ return '<div class="row gsf" style="margin:6px 0;gap:8px;flex-wrap:wrap;align-items:stretch">'
+  +'<select onchange="gsFS(\'v\',this.value)" style="flex:1;min-width:150px"><option value="">সব গ্রাম/এলাকা ('+bn(tot)+')</option>'+Object.keys(vc).sort(vsort).map(function(o){return '<option value="'+esc(o)+'"'+(GFv==o?' selected':'')+'>'+esc(o)+' ('+bn(vc[o])+')</option>'}).join('')+'</select>'
   +'<button id="gsdt" class="btn s" onclick="gsDT()">'+(gsDet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন')+'</button></div>';}
 function gsDT(){gsDet=!gsDet;var b=document.getElementById('gsdt');if(b)b.textContent=gsDet?'☰ সংক্ষিপ্ত তালিকা':'ℹ বিস্তারিত দেখুন';gsUp();}
-function gsGen(){return '<div class="gsg" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:6px 2px 4px;font-size:14px">'+[['m','পুরুষ'],['f','মহিলা'],['','পুরুষ ও মহিলা']].map(function(o){return '<label style="display:flex;gap:5px;align-items:center;cursor:pointer"><input type="radio" name="gsg" style="width:auto" value="'+o[0]+'"'+(GSG==o[0]?' checked':'')+' onchange="gsG(this.value)"> '+o[1]+'</label>'}).join('')+'</div>'+gsFilt();}
+function gsGen(){GSG='';GFs='';GFm='';GFd='';return gsFilt();}
 function gsPools(){var p=[];if(GSG!='f')p.push(['পুরুষ',D.voters.filter(gsF),'voters']);if(GSG!='m')p.push(['মহিলা',(D.fvoters||[]).filter(gsF),'fvoters']);return p;}
 function gsNS(x){return GST.indexOf(x.id)<0}
 function gsTok(){var s=lt(q||'');if(!/[,\u060c\uff0c\n]/.test(s))return null;var t=s.split(/[,\u060c\uff0c\n]+/).map(function(x){return x.replace(/[\s\-]/g,'')}).filter(Boolean);return(t.length>0&&t.every(function(x){return /^[0-9]+$/.test(x)}))?t:null;}
@@ -587,23 +582,31 @@ function ppVil(v){PPV=v;PPX={};PPS={};ppHouses();}
 function ppRefresh(){nav();var a=document.getElementById('pp_top');if(!a)return;a.innerHTML=ppTop();ppListsRe();ppHouses();}
 
 /* ===== অন্য ওয়ার্ডের ভোটার সরানো (ফেরত আনা যায়) ===== */
-var OWP=false;
-function owMove(){var v=vf,k=tab;if(!v||(k!='voters'&&k!='fvoters'))return;var gen=k=='voters'?'পুরুষ':'মহিলা',ids=[];
- D[k].forEach(function(x){if(wg(x.ward)==v)ids.push(x.id);});
+var OWK='voters',OWO=false;
+function owVils(k){var c={};D[k].forEach(function(x){var v=dvil(x);c[v]=(c[v]||0)+1});return Object.keys(c).sort(function(a,b){return a.localeCompare(b,'bn')}).map(function(v){return [v,c[v]]});}
+function owIn(){return '<div class="meta" style="margin:6px 0">যে গ্রামের ভোটার অন্য ওয়ার্ডের (যেমন ৬ নং ওয়ার্ড), শুধু সেই গ্রামের ভোটার এই ১ নং ওয়ার্ডের সব তালিকা, গণনা, স্লিপ ও প্রিন্ট থেকে সরানো যায়। পরে এখান থেকেই ফেরত আনা যাবে।</div>'
+ +'<div class="row" style="gap:8px;flex-wrap:wrap"><select onchange="OWK=this.value;owRe()"><option value="voters"'+(OWK=='voters'?' selected':'')+'>পুরুষ তালিকা</option><option value="fvoters"'+(OWK=='fvoters'?' selected':'')+'>মহিলা তালিকা</option></select>'
+ +'<select id="ow_v" style="flex:1;min-width:160px"><option value="">— গ্রাম বাছুন —</option>'+owVils(OWK).map(function(a){return '<option value="'+esc(a[0])+'">'+esc(a[0])+' ('+bn(a[1])+')</option>'}).join('')+'</select>'
+ +'<button class="btn s" onclick="owGo()">🚚 সরান…</button></div>'+(D.owv.length?owHtml():'');}
+function owRe(){var e=document.getElementById('ow_in');if(e)e.innerHTML=owIn();}
+function owBox(){return '<details class="card" style="margin-top:14px"'+(OWO?' open':'')+' ontoggle="OWO=this.open"><summary style="cursor:pointer;font-weight:700">🛠 অন্য ওয়ার্ডের ভোটার সরানো / ফেরত আনা'+(D.owv.length?' ('+bn(D.owv.length)+' জন সরানো আছে)':'')+' — সাবধান</summary><div id="ow_in">'+owIn()+'</div></details>';}
+function owGo(){var v=(document.getElementById('ow_v')||{}).value;if(!v){alert('আগে গ্রাম বাছুন');return;}owMove(OWK,v);}
+function owMove(k,v){if(!v||(k!='voters'&&k!='fvoters'))return;var gen=k=='voters'?'পুরুষ':'মহিলা',ids=[];
+ D[k].forEach(function(x){if(dvil(x)==v)ids.push(x.id);});
  if(!ids.length){alert('এই গ্রামে কোনো '+gen+' ভোটার নেই');return;}
- var w=prompt('শুধু '+gen+' ভোটার তালিকার "'+v+'" গ্রামের '+bn(ids.length)+' জন ভোটারকে এই ১ নং ওয়ার্ডের তালিকা থেকে সরানো হবে।\n('+(k=='voters'?'মহিলা':'পুরুষ')+' ভোটার তালিকা একদম অপরিবর্তিত থাকবে। সরানোদের পরে "↩ সরানো ভোটার" থেকে ফেরত আনা যাবে।)\n\nসরানো ভোটাররা কোন নং ওয়ার্ডের? লিখুন:','৬');
+ var w=prompt('শুধু '+gen+' ভোটার তালিকার "'+v+'" গ্রামের '+bn(ids.length)+' জন ভোটারকে এই ১ নং ওয়ার্ডের তালিকা থেকে সরানো হবে।\n('+(k=='voters'?'মহিলা':'পুরুষ')+' ভোটার তালিকা অপরিবর্তিত থাকবে। সরানোদের পরে ফেরত আনা যাবে।)\n\nসরানো ভোটাররা কোন নং ওয়ার্ডের? লিখুন:','৬');
  if(w===null)return;w=String(w).trim()||'অন্য';
  var set={};ids.forEach(function(id){set[id]=1});var keep=[];
  D[k].forEach(function(x,i){if(set[x.id])D.owv.push({k:k,i:i,w:w,v:v,x:x});else keep.push(x);});D[k]=keep;
  D.pplan=(D.pplan||[]).filter(function(p){return !set[p.id]});
  if(typeof GST!='undefined')GST=GST.filter(function(id){return !set[id]});
  if(typeof SLQ!='undefined')SLQ=SLQ.filter(function(id){return !set[id]});
- HGC=null;vf='';OWP=true;save();draw();ppToast&&ppToast('🚚 '+bn(ids.length)+' জন '+gen+' ভোটার '+w+' নং ওয়ার্ডে সরানো হয়েছে');}
+ vf='';OWO=true;save();draw();ppToast&&ppToast('🚚 '+bn(ids.length)+' জন '+gen+' ভোটার '+w+' নং ওয়ার্ডে সরানো হয়েছে');}
 function owGroups(){var g={};D.owv.forEach(function(e){var key=e.v+'|'+e.w+'|'+e.k;if(!g[key])g[key]={v:e.v,w:e.w,k:e.k,n:0};g[key].n++;});
  return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return a.v.localeCompare(b.v,'bn')||(a.k=='voters'?-1:1)});}
 function owHtml(){var G=owGroups();return '<div class="card" style="border:2px solid #d97706"><b>🚚 অন্য ওয়ার্ডে সরানো ভোটার ('+bn(D.owv.length)+' জন)</b><div class="meta" style="margin:4px 0 8px">এরা এই ১ নং ওয়ার্ডের কোনো তালিকা, গণনা, স্লিপ বা প্রিন্টে আসে না। ভুল করে সরে গেলে "↩ ফেরত আনুন" চাপুন।</div>'
  +G.map(function(g,i){return '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding:6px 0;border-top:1px solid var(--br)"><span style="flex:1"><b>'+esc(g.v)+'</b> — '+(g.k=='voters'?'পুরুষ':'মহিলা')+' ভোটার · '+esc(g.w)+' নং ওয়ার্ড · <b>'+bn(g.n)+'</b> জন</span><button class="btn s" onclick="owBack('+i+')">↩ ফেরত আনুন</button><button class="btn s" onclick="owDel('+i+')">🗑 চিরতরে মুছুন</button></div>'}).join('')
- +'<div class="row" style="margin-top:8px"><button class="btn s" onclick="OWP=false;draw()">বন্ধ করুন</button></div></div>';}
+ +'</div>';}
 function owSame(e,g){return e.v==g.v&&e.w==g.w&&e.k==g.k;}
 function owBack(i){var g=owGroups()[i];if(!g)return;var ent=D.owv.filter(function(e){return owSame(e,g)}).sort(function(a,b){return a.i-b.i});
  ent.forEach(function(e){var a=D[e.k];if(e.i>=a.length)a.push(e.x);else a.splice(e.i,0,e.x);});
@@ -714,7 +717,7 @@ var GSFO=false;
 function gsFN(){return (GFs?1:0)+(GFv?1:0)+(GFm?1:0)+(GFd?1:0);}
 function gsFB(){var n=gsFN();return '⚙ ফিল্টার'+(n?' ('+n+')':'');}
 function gsFT(){GSFO=!GSFO;var p=document.getElementById('gsfp');if(p)p.style.display=GSFO?'block':'none';}
-function gsBox(){var r=gsHtml();return '<div class="gsw gsrow"><input id="gq" type="text" autocomplete="off" placeholder="🔍 খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ / একাধিক নং কমা দিয়ে)" value="'+esc(q)+'" oninput="gsIn(this.value)" style="flex:1;min-width:0;width:auto"><button id="gsfb" type="button" class="btn s" title="পুরুষ/মহিলা ও ফিল্টার" onclick="gsFT()" style="white-space:nowrap">'+gsFB()+'</button></div><div id="gsfp" style="display:'+(GSFO?'block':'none')+'">'+gsGen()+'</div><div id="gst">'+gsTray()+'</div><div id="gres">'+r+'</div><div id="gsh">'+gsHouseSug()+'</div>';}
+function gsBox(){var r=gsHtml();return '<div class="gsw gsrow"><input id="gq" type="text" autocomplete="off" placeholder="🔍 খুঁজুন... (নাম / ভোটার নং / জন্ম তারিখ / একাধিক নং কমা দিয়ে)" value="'+esc(q)+'" oninput="gsIn(this.value)" style="flex:1;min-width:0;width:auto"></div><div id="gsfp">'+gsGen()+'</div><div id="gst">'+gsTray()+'</div><div id="gres">'+r+'</div><div id="gsh">'+gsHouseSug()+'</div>';}
 function gsIn(v){q=v;gsLim={m:10,f:10,h:10};clearTimeout(gsTm);gsTm=setTimeout(gsUp,200);}
 function gsDock(){var g=document.querySelector('#app > .grid'),on=!!(tab=='home'&&g&&(q||'').trim());
  document.querySelectorAll('.grid.gdk').forEach(function(e){if(e!==g||!on){e.classList.remove('gdk');e.style.bottom=''}});
