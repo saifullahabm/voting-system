@@ -395,12 +395,15 @@ function gsBtn(x,md){var lb=md=='one'?'✔ এক ক্লিকে বাছ�
 function gsRow(x,k,md){var f=nf(x,'পিতা'),mo=nf(x,'মাতা'),d=nf(x,'জন্ম'),hs=nf(x,'বাড়ী/পাড়া'),gen=k=='voters'?'পুরুষ':'মহিলা',mb=String(x.mobile||'').trim(),
  mc=mb?'<a href="tel:'+esc(mb.replace(/[^0-9+]/g,''))+'" style="color:inherit;font-weight:700">'+H(mb)+'</a>':'',
  ex=(md=='verify'&&(mo||d))?'<div class="meta">'+(mo?'মাতা: '+H(mo):'')+(mo&&d?' · ':'')+(d?'জন্ম: '+H(d):'')+'</div>':'';
- return '<tr class="'+(x.dead?'dd0':'')+(md=='verify'?' gsv':'')+'"><td class="n gsi"></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="wr">'+hgSig(x)+'<span class="nm">'+H(x.title)+'</span> '+(x.dead?'<span class="tag dd">মৃত</span> ':'')+'<span class="tag">'+gen+'</span>'+ex+'</td><td class="wr">'+H(f)+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td><td class="ck">'+gsChk(x)+'</td></tr>';}
-function gsWrap(h){if(gsDet||!h)return h;return '<div class="twrap"><table class="rt dtb vt gst"><tr><th>ক্রঃ নং</th><th>ভোটার ক্রমিক নং</th><th>নাম</th><th>পিতার নাম</th><th>বাড়ির নাম</th><th>ভোটার নং</th><th>মোবাইল নং</th><th>গ্রাম</th><th class="ck">বাছাই<br><input type="checkbox" class="ldk" style="width:22px;height:22px" title="সবাইকে বাছাই করুন" onchange="gsAddAll()"></th></tr>'+h+'</table></div>';}
+ return '<tr class="'+(x.dead?'dd0':'')+(md=='verify'?' gsv':'')+'"><td class="n gsi"></td><td class="n"><b class="sn">'+esc(x.sl||'')+'</b></td><td class="ck">'+gsChk(x)+'</td><td class="wr">'+hgSig(x)+'<span class="nm">'+H(x.title)+'</span> '+(x.dead?'<span class="tag dd">মৃত</span> ':'')+(GSMX?'<span class="tag">'+gen+'</span>':'')+ex+'</td><td class="wr">'+H(f)+'</td><td class="wr">'+esc(hs)+'</td><td><span class="vn">'+vnF(x.vno||'',1)+'</span></td><td class="n">'+mc+'</td><td>'+esc(dvil(x))+'</td></tr>';}
+function gsWrap(h,k){if(gsDet||!h)return h;return '<div class="twrap"><table class="rt dtb vt gst"><tr><th>ক্রঃ নং</th><th>ভোটার ক্রমিক নং</th><th class="ck">বাছাই'+(k?'':'<br><input type="checkbox" class="ldk" style="width:22px;height:22px" title="সবাইকে বাছাই করুন" onchange="gsAddAll()">')+'</th><th>নাম</th><th>পিতার নাম</th><th>বাড়ির নাম</th><th>ভোটার নং</th><th>মোবাইল নং</th><th>গ্রাম</th></tr>'+h+'</table></div>';}
 function gsCk(x,k,md){md=md==null?gsMd:md;if(!gsDet)return gsRow(x,k,md);
  return '<div style="display:flex;gap:8px;align-items:flex-start;'+(md=='verify'?'border-left:4px solid var(--am);padding-left:4px;':'')+'"><div style="flex:none;margin-top:14px;text-align:center"><input type="checkbox" class="ldk" style="width:30px;height:30px" title="টিক দিলে বাছাই হবে" data-id="'+esc(x.id)+'" onchange="gsAdd(this.getAttribute(\'data-id\'))"><div class="meta" style="font-size:11px;margin:0">'+(md=='verify'?'যাচাই':'বাছাই')+'</div></div><div style="flex:1;min-width:0">'+gsV(x,k)+'</div></div>';}
-function gsAdd(id){if(GST.indexOf(id)<0){GST.push(id);var x=findV(id),lab='',tk=gsTok()||(gsNum()?[gsNum()]:[]);if(x)tk.some(function(t){if(gsTH(x,t)){lab=t;return true}});GSL[id]=lab||(x&&x.sl!=null?String(x.sl):'');GSK[id]=x?tk.filter(function(t){return gsTH(x,t)}):[];}gsUp();}
-function gsAddAll(){GSM.slice().forEach(function(id){gsAdd(id)});}
+function gsAdd(id){gsAdd1(id);gsUp();}
+function gsAddMany(ids){ids.forEach(gsAdd1);gsUp();}
+function gsAddSec(k){gsAddMany((GSEC[k]||[]).slice());}
+function gsAdd1(id){if(GST.indexOf(id)<0){GST.push(id);var x=findV(id),lab='',tk=gsTok()||(gsNum()?[gsNum()]:[]);if(x)tk.some(function(t){if(gsTH(x,t)){lab=t;return true}});GSL[id]=lab||(x&&x.sl!=null?String(x.sl):'');GSK[id]=x?tk.filter(function(t){return gsTH(x,t)}):[];}}
+function gsAddAll(){gsAddMany(GSM.slice());}
 function gsDel(id){GST=GST.filter(function(x){return x!=id});gsUp();}
 function gsClr(){GST=[];GSK={};gsUp();}
 function gsDone(){var d={};GST.forEach(function(id){(GSK[id]||[]).forEach(function(t){d[t]=1})});return d;}
@@ -697,7 +700,8 @@ function smsCopy(){var t=document.getElementById('sms_t');if(!t)return;var ok=fu
  else{t.select();try{document.execCommand('copy');ok();}catch(e){}}}
 function smsShare(){var t=document.getElementById('sms_t');if(navigator.share&&t)navigator.share({text:t.value}).catch(function(){});}
 function gsAddUniq(){GSU.slice().forEach(function(id){gsAdd(id)});}
-function gsMulti(tk){
+var GSMX=false,GSEC={m:[],f:[]};
+function gsMulti(tk){GSMX=true;
  tk=tk.filter(function(t,i){return tk.indexOf(t)==i});
  var dn=gsDone();tk=tk.filter(function(t){return !dn[t]});GSM=[];GSU=[];
  if(!tk.length)return '<div class="meta" style="margin:0 2px 6px">এই নম্বরগুলোর ভোটার বাছাই করা হয়েছে। নতুন নম্বর কমা দিয়ে লিখুন।</div>';
@@ -740,9 +744,10 @@ function gsV(x,k){var m=[];
  return '<div class="card item'+(x.dead?' dead':'')+'"><div><h3>'+H(x.title)+' '+tg+(x.dead?'<span class="tag dd">মৃত</span> ':'')+(x.sl?'<span class="sl">ক্রমিক নং <b>'+H(x.sl)+'</b></span>':'')+'</h3><div class="meta">'+m.join('<br>')+'</div></div><div class="acts">'+slipBtn(x)+'<button class="btn s" onclick="gsOpen(\''+k+'\',\''+x.id+'\')">খুলুন</button></div></div>';}
 function gsH(g,i){return '<div class="card item"><div><h3>'+H(g.name)+'</h3><div class="meta">গ্রাম: '+H(g.vil)+'<br>পুরুষ '+bn(g.m.length)+' · মহিলা '+bn(g.f.length)+' · মোট <b>'+bn(g.m.length+g.f.length)+'</b> জন ভোটার</div></div><div class="acts"><button class="btn s" onclick="gsOpenH('+i+')">বাড়ির রিপোর্ট</button> <button class="btn'+(hgOn(g)?'':' s')+'" title="গ্রুপ করার জন্য চিহ্নিত করুন" onclick="gsGM('+i+')">🔗'+(hgOn(g)?'✓':'')+'</button>'+(g.gid?' <button class="btn s" title="গ্রুপ খুলুন" onclick="gsUn('+i+')">🔓</button>':'')+'</div></div>';}
 function gsSec(t,a,k,fn){
- var h='<h2>'+t+' ('+bn(a.length)+')</h2>';
+ var ck=(k=='m'||k=='f')&&a.length?'<label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600" title="টিক দিলে এই '+t+'দের সবাই বাছাই হবে"><input type="checkbox" class="ldk" style="width:28px;height:28px" onchange="gsAddSec(\''+k+'\')"> সবাই বাছাই</label>':'';
+ var h='<h2 style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>'+t+' ('+bn(a.length)+')</span>'+ck+'</h2>';
  if(!a.length)return h+'<div class="empty" style="padding:10px">কিছু পাওয়া যায়নি</div>';
- h+=(k=='h'?a.slice(0,gsLim[k]).map(fn).join(''):gsWrap(a.slice(0,gsLim[k]).map(fn).join('')));
+ h+=(k=='h'?a.slice(0,gsLim[k]).map(fn).join(''):gsWrap(a.slice(0,gsLim[k]).map(fn).join(''),k));
  if(a.length>gsLim[k])h+='<button class="btn s" style="width:100%;margin:2px 0 8px" onclick="gsMore(\''+k+'\')">আরও দেখান ('+bn(a.length-gsLim[k])+' টি বাকি)</button>';
  return h;}
 function gsAct(){return !!(GFs||GFv||GFm||GFd);}
@@ -751,8 +756,8 @@ function gsHtml(){
  var qq=q.trim();if(!qq&&!gsAct())return '';
  var tk=qq?gsTok():null;if(tk)return gsMulti(tk);
  var mA=GSG=='f'?[]:D.voters.filter(gsF).filter(gsVMx),fA=GSG=='m'?[]:(D.fvoters||[]).filter(gsF).filter(gsVMx),m=mA.filter(gsNS),f=fA.filter(gsNS),ql=qq.toLowerCase(),sq=sn(qq),bnr='';
- gsMd='';
- GSM=m.concat(f).map(function(x){return x.id});bnr=gsAllBar(GSM.length>1?GSM.length:0);
+ gsMd='';GSMX=false;GSEC={m:m.map(function(x){return x.id}),f:f.map(function(x){return x.id})};
+ GSM=m.concat(f).map(function(x){return x.id});bnr=(m.length&&f.length)?gsAllBar(GSM.length):'';
  if(gsNum()&&(m.length+f.length)){var al=mA.length+fA.length;gsMd=al==1?'one':'verify';}
  GH=(!qq||gsNum())?[]:rpGroupsG().filter(function(g){var t=(g.disp||g.name)+' '+g.vil;return t.toLowerCase().indexOf(ql)>-1||sn(t).indexOf(sq)>-1;});
  return bnr+gsSec('পুরুষ ভোটার',m,'m',function(x){return gsCk(x,'voters')})
